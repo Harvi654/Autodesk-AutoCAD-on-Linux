@@ -1,0 +1,40 @@
+# Autodesk AutoCAD for Linux
+
+Experimental: Autodesk AutoCAD 2027 under Wine
+([winum](https://github.com/Harvi654/winum)), installed from your own
+Autodesk download into its own Wine prefix. Not affiliated with or endorsed
+by Autodesk. No Autodesk files are part of this repository.
+
+## Status (2026-11-13)
+
+| | |
+|---|---|
+| Install from the downloaded image | works (Inventor project's installer, `--app acad.en-US`) |
+| Licensing, sign-in | works after a manual fix (installer bug, see below) |
+| Start, new drawing, drawing | works (tested on Intel HD 4000 with wined3d - slow) |
+| Save / open DWG | **crashes** (R6025, pure virtual call) |
+
+Details and the steps to reproduce:
+[docs/autocad-2027-status.md](docs/autocad-2027-status.md) and
+[docs/autocad-experiment-2026-11.md](docs/autocad-experiment-2026-11.md).
+
+## Where things are
+
+- `docs/` - findings, in the order they were made.
+- `docs/autocad-tools/` - scripts that compare a Process Monitor capture of
+  a Windows start (`.PML`) and Windows registry exports with a Wine prefix
+  (they print names and masked paths, never registry data that may hold
+  serial numbers). Need `pip install procmon-parser` in a venv.
+- The installer (`scripts/install-from-image.py`) and launcher are, for now,
+  those of [Autodesk-Inventor-for-Linux](https://github.com/Harvi654/Autodesk-Inventor-for-Linux);
+  its `autocad` branch holds the history of this work up to commit
+  `778bdce` (2026-11-13).
+
+## Known installer fixes still to do
+
+- Expand `%ACAD_INSTALL_PATH%` and pass it as `INSTALLDIR` for the "ACAD
+  Private" package (the actual licensing fix).
+- ODIS/Access steps were planned but not executed; InstallBuilder
+  installers (`AdODIS-installer.exe`, `AdAccess-installer.exe`) must run
+  from `C:\`, not from the image drive. Not needed for licensing.
+- `AcNGEN.exe`'s `%ACAD_INSTALL_PATH%` argument is not expanded either.
