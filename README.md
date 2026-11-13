@@ -18,7 +18,30 @@ Details and the steps to reproduce:
 [docs/autocad-2027-status.md](docs/autocad-2027-status.md) and
 [docs/autocad-experiment-2026-11.md](docs/autocad-experiment-2026-11.md).
 
+## Quick start (state 2026-11-13)
+
+Needs a checkout of
+[Autodesk-Inventor-for-Linux](https://github.com/Harvi654/Autodesk-Inventor-for-Linux)
+(default `~/inventor-on-linux`, or `export INVENTOR_DIR=...`) and winum.
+
+```bash
+cd ~/inventor-on-linux
+python3 scripts/install-from-image.py ~/Downloads/AutoCAD/image --prefix ~/.wine-autocad2027 --app acad.en-US
+cd ~/Autodesk-AutoCAD-for-Linux
+scripts/setup-prefix.sh
+scripts/fix-acadprivate.sh
+scripts/launch-autocad.sh
+```
+
+Step 11 of the install (licensing service) ends with exit 84 after about
+400 s; run the same install command again and it continues. Other prefix,
+Wine or log folder: see the variables at the top of
+`scripts/common-env.sh`.
+
 ## Where things are
+
+- `scripts/` - prefix setup, the `acadprivate` work-around and the
+  launcher (they use the Inventor project's `scripts/lib/common.sh`).
 
 - `docs/` - findings, in the order they were made.
 - `docs/autocad-tools/` - scripts that compare a Process Monitor capture of
