@@ -38,6 +38,12 @@ Step 11 of the install (licensing service) ends with exit 84 after about
 Wine or log folder: see the variables at the top of
 `scripts/common-env.sh`.
 
+## Revit 2027 (experiment)
+
+Installs (two installer bugs worked around by hand), licensing works,
+then stops in a data-integrity check at start:
+[docs/revit-2027-first-try.md](docs/revit-2027-first-try.md).
+
 ## Where things are
 
 - `scripts/` - prefix setup, the `acadprivate` work-around and the
