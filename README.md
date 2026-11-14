@@ -12,7 +12,7 @@ by Autodesk. No Autodesk files are part of this repository.
 | Install from the downloaded image | works (Inventor project's installer, `--app acad.en-US`) |
 | Licensing, sign-in | works after a manual fix (installer bug, see below) |
 | Start, new drawing, drawing | works (tested on Intel HD 4000 with wined3d - slow) |
-| Save / open DWG | **crashes** (R6025, pure virtual call) |
+| Save / open DWG | **file dialog freezes** (Wine's autocomplete loop, see docs); saving itself not tested yet |
 
 Details and the steps to reproduce:
 [docs/autocad-2027-status.md](docs/autocad-2027-status.md) and

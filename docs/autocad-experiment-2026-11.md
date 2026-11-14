@@ -518,3 +518,80 @@ build run 43390923029), used through `PATH`.
 
 Not needed (tried, no effect on licensing): ODIS/Access, the UPI2 keys of
 the ADIX packages, `ADLMInfoPath` folder, `/product` arguments.
+
+## 2026-11-14: the save/open "crash" is a freeze in the file dialog
+
+Machine and prefix as above (`~/.wine-autocad2027-fix`, winum 11.20-2 test
+build with the wldap32 candidate). Symptom as the maintainer saw it: in
+Save As, typing in the file-name field does nothing and the dialog stops
+responding; Open freezes as soon as a file is selected; closing the frozen
+dialog with X ends AutoCAD ("R6025 pure virtual function call", or
+`EXCEPTION_WINE_ASSERTION`).
+
+**What happens (found 2026-11-14):**
+
+1. The dialog's file-name field has autocomplete. Wine's implementation
+   (`dlls/shell32/autocomplete.c`, `autocomplete_text()` ->
+   `enumerate_strings()`) fetches *all* suggestions from the
+   application's `IEnumString` in one loop, on the UI thread, before the
+   edit control processes the next message.
+2. AutoCAD's enumerator (`anav`, via `acpal`) calls `shell32!IsNetDrive(2)`
+   ("is C: a network drive?") for every item. Under Wine that is
+   `GetDriveTypeA("C:\")` -> `GetDriveTypeW` -> `get_mountmgr_drive_type()`
+   -> `CreateFileW("\\.\MountPointManager")` + `DeviceIoControl` +
+   `CloseHandle`, a round trip to `mountmgr.sys` in `winedevice.exe`
+   (about 0.5 ms). Relay of one typed character: **44,179 calls of
+   `IsNetDrive(2)` in about 20 s**, all returning 0, still going. The UI
+   thread never gets back to the message loop -> the dialog is frozen.
+   Whether the enumeration would ever finish is not known.
+3. Closing the frozen window: `abort()` in Unix code of the main thread
+   (Wine's `abrt_handler` turns SIGABRT into `EXCEPTION_WINE_ASSERTION`,
+   no message printed by the library), then "Exception frame is not in
+   stack limits => unable to dispatch exception" and the process ends. The
+   pure-virtual-call R6025 seen once is the same collapse.
+
+Not the cause: the number of files in the folder (the launcher's working
+directory was the AutoCAD folder, so the dialog opened there; started from
+Documents the dialog opens on D: with two items and freezes the same way),
+mountmgr (idle in both `winedevice.exe`; Wine's own Notepad Open dialog in
+the same prefix works and accepts typing), input methods (none set).
+Saving a DWG itself is not tested yet (see next steps).
+
+**How it was found** (repeatable):
+- While frozen: `winedbg --command "bt all"` (prints every process; the
+  `acad.exe` main thread selected with awk), twice 15 s apart - different
+  innermost frames (`NtCreateFile`, `NtDeviceIoControlFile`, `NtClose`) and
+  two alternating `acpal` call sites, i.e. a loop, not a wait.
+- Frame offsets mapped with the published `winum-11.20-2-x86_64` (SHA-256
+  checked; the DLLs involved are not touched by the wldap32 candidate):
+  nearest export (`objdump -p`) and the call before the return address
+  (`objdump -d`): `shell32 +0x40bbe` = `IsNetDrive+0x1e` calling
+  `GetDriveTypeA`; `kernelbase +0x27555` = `GetDriveTypeW+0xc5`; `ntdll
+  +0xf694` = `NtCreateFile` syscall stub; `shell32 +0x7336d` is a call
+  through vtable slot `0x18` (`IEnumString::Next`) from the edit subclass
+  procedure (`shell32 +0x8001`). Only Wine's own DLLs were disassembled.
+- `RelayInclude` = `shell32.IsNetDrive;shell32.RealDriveType;shell32.DriveType;kernelbase.GetDriveTypeA;kernelbase.GetDriveTypeW`
+  with `WINEDEBUG=+relay` for counts and arguments.
+
+**Second finding: `Profile.aws` grew to 91 MB.** After several of these
+forced ends, AutoCAD hung at "Initializing..." (first "Unable to load
+profile file"): the main thread was in `msxml3` parsing
+`AppData\Roaming\Autodesk\AutoCAD 2027\R26.0\enu\Support\Profiles\Unnamed
+Profile\Profile.aws` (via `urlmon`), 91,223,355 bytes; Python's parser
+stops with "unclosed token: line 548, column 91202675" - one line of about
+91 MB that never closes. Normal size is a few dozen KB. Moved aside as
+`Profile.aws.91MB-2026-11-14` (kept for analysis). Why line 548 grew is
+not known (written while the process was killed? a value that grows on
+every save?).
+
+**Next (on the desktop PC; the MacBook is too slow for this):**
+1. Save and open a DWG with the dialogs off: `FILEDIA` `0`, `SAVEAS` to
+   `D:\test1.dwg`, `CLOSE`, `OPEN`, then `FILEDIA` `1`.
+2. `Profile.aws`: the element on line 548 (`head -c 300` of that line) and
+   its size after each normal start/exit.
+3. Windows behaviour of autocomplete with a slow, long `IEnumString`
+   (MEASURE program in the offline VM: does the UI thread block, is
+   enumeration done on another thread, is it limited?) - the basis for a
+   winum patch in `shell32` (test first, L1), if Windows indeed does not
+   block. Also worth measuring: the cost of `GetDriveTypeW` for a fixed
+   drive (Wine asks mountmgr on every call).
