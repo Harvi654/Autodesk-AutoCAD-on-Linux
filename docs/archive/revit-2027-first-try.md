@@ -1,5 +1,9 @@
 # Revit 2027 - first try (2026-11-13/14, experimental)
 
+> **Moved (2026-11-14):** Revit continues in
+> [Harvi654/Autodesk-Revit-for-Linux](https://github.com/Harvi654/Autodesk-Revit-for-Linux).
+> This copy is kept as it was.
+
 Same machine, Wine and method as AutoCAD 2027
 ([autocad-experiment-2026-11.md](autocad-experiment-2026-11.md)): MacBook
 2012, Arch, Intel HD 4000 (wined3d), winum 11.20 test build with the

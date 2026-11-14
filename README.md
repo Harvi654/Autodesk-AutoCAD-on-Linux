@@ -38,11 +38,11 @@ Step 11 of the install (licensing service) ends with exit 84 after about
 Wine or log folder: see the variables at the top of
 `scripts/common-env.sh`.
 
-## Revit 2027 (experiment)
+## Revit
 
-Installs (two installer bugs worked around by hand), licensing works,
-then stops in a data-integrity check at start:
-[docs/revit-2027-first-try.md](docs/revit-2027-first-try.md).
+Revit 2027 continues in its own repository,
+[Autodesk-Revit-for-Linux](https://github.com/Harvi654/Autodesk-Revit-for-Linux);
+the first notes are kept in `docs/archive/`.
 
 ## Where things are
 
