@@ -595,3 +595,120 @@ every save?).
    winum patch in `shell32` (test first, L1), if Windows indeed does not
    block. Also worth measuring: the cost of `GetDriveTypeW` for a fixed
    drive (Wine asks mountmgr on every call).
+
+## 2026-11-17: quick try on the desktop PC (installer v0.4.0, winum-11.22-1)
+
+Scope: only whether AutoCAD 2027 installs with the current installer and
+starts - no Windows VM, no comparison with Windows, no code changes. The
+full review as for Inventor (Autodesk-Inventor-for-Linux,
+`docs/installer-completeness-review.md`) is still to be done for AutoCAD.
+
+Machine: desktop PC, Arch, KDE Plasma, AMD Radeon RX 9060 XT. Wine:
+**winum-11.22-1** (release, SHA-256 checked), unpacked to
+`~/.local/share/winum/` and put first in `PATH` (`WINE`, `WINESERVER`,
+`WINELOADER`, `ACAD_WINE_BIN` exported) - newer than the 11.20-2 the
+Inventor project uses. Installer: Autodesk-Inventor-for-Linux at
+`46c41e9` (v0.4.0 + README). Image: `ACD_2027_english_us_win_db_002_002.7z`
+unpacked with 7z (the `_001_002.exe` is only the download stub; the data is
+in the `.7z`), 3.2 GB, AutoCAD 26.0.60.0.
+
+### What worked
+
+- `install-from-image.py IMAGE --prefix ~/.wine-autocad2027 --app acad.en-US`
+  (Python unbuffered, output to a file): all 31 steps and .NET Framework
+  4.0 + 4.8 (1301 s), "All steps finished". The licensing service step no
+  longer needs a second run (the installer handles its exit 84).
+- **ACAD Private now lands in the AutoCAD folder.** The image's `setup.xml`
+  defines `ACAD_INSTALL_PATH` = `%INSTALL_DEST%\AutoCAD 2027\`; the
+  installer reads `setup.xml` properties and passes
+  `INSTALLDIR="C:\Program Files\Autodesk\AutoCAD 2027\"` to
+  `acadprivate.msi`. `AcJab.dll`, `AdMigrator.xml`, `MsiKeyFile\` are in
+  `C:\Program Files\Autodesk\AutoCAD 2027\` and nothing stray is left in
+  `C:\Program Files\`. **`scripts/fix-acadprivate.sh` is no longer needed**
+  with this installer (kept for prefixes made before it).
+- The AutoCAD folder holds 1.7 GB (packages 17 and 18 are ADIX: 300 and 41
+  files placed).
+- `scripts/setup-prefix.sh`, then `scripts/launch-autocad.sh`: sign-in in
+  the browser (after the callback fix below), licence, start page, a new
+  drawing, drawing lines.
+
+### Found
+
+1. **ODIS and Autodesk Access are installed.** Steps [30/31] "Autodesk
+   Installer" (`AdODIS`, 2.21.0.623) and [31/31] "Autodesk Access"
+   (2.21.0.546) ran; `AdskAccessService.exe` starts with the prefix. For
+   Inventor both are skipped on purpose: `scripts/lib/odis.py` skips by the
+   dependency's name (`SKIP`: `access`, `odis`, ...), and AutoCAD's
+   manifest names them differently. To check:
+   `grep -o -i -E 'name="[^"]*(access|odis|installer)[^"]*"' manifest/app.acad.en-US.xml`.
+   Proposal for the Inventor project (not changed from here): add those
+   names to `SKIP`, with a test, Inventor's plan unchanged.
+2. **Sign-in callback used the wrong Wine.** The browser starts the
+   project's `adskidmgr-callback.sh` without our environment;
+   `select_wine` in `common.sh` picks the installed winum-11.20-2, the
+   running wineserver is 11.22-1: `wine client error:0: version mismatch
+   979/964` in `logs/adskidmgr-callback.log`, the code never reaches
+   Identity Manager and AutoCAD waits (start page inactive). Worked around
+   for the test with a temporary handler
+   (`~/.local/share/applications/adskidmgr-acad-test.desktop`,
+   `Exec=env INV_WINE=system PATH=<winum-11.22-1>/bin:/usr/bin:/bin .../adskidmgr-callback.sh %u`,
+   `xdg-mime default`, then `kbuildsycoca6` for KDE). Restore afterwards:
+   `xdg-mime default adskidmgr-handler.desktop x-scheme-handler/adskidmgr`.
+   Proposal: the launcher records the Wine of the session next to the
+   prefix (as it records the prefix in `inventor-on-linux.prefix`) and the
+   callback uses it.
+3. **`setup-prefix.sh` installs no DXVK / vkd3d-proton** (only the Inventor
+   project's `finish-install.sh` does). AutoCAD started in "Software Mode"
+   (`gdi18.hdi`, Hardware Acceleration off, the blue "Configure your
+   computer's graphics settings" bar). Added by hand to the prefix with
+   the Inventor project's `install_dxvk` and `install_vkd3d` (DXVK 2.7.1,
+   vkd3d-proton 3.0.1-winum-1, overrides native). AutoCAD brings its own
+   shader compilers (`AutoCAD 2027\d3dcompiler_v1\`, `d3dcompiler_v2\`,
+   Microsoft's); in software mode they were never loaded.
+4. **`SAVEAS` crashes AutoCAD, also without the file dialog**
+   (`FILEDIA 0`, twice, new file name; with an existing name AutoCAD asks
+   to overwrite and Enter declines - no crash). The first attempt created
+   the file before the crash. `+seh,+loaddll`: a C++ exception in the
+   thread (`__CxxExceptionFilter` ... `_FindAndUnlinkFrame`), then
+   `Unhandled exception code c0000409 flags 1` (fail fast) at
+   **`D3DCompiler_47_cor3.dll` +0x11922d** - the shader compiler of the
+   .NET Desktop Runtime (`Microsoft.WindowsDesktop.App\10.0.0`, used by
+   WPF), not AutoCAD's own. Same address in every run, also with
+   `RASTERPREVIEW 0`, in software mode. So the crash is probably in a WPF
+   part of the UI shown while saving, not in writing the DWG. Not yet
+   tried with hardware acceleration on.
+5. **Save As dialog freezes while typing** the file name, as on the
+   MacBook (section of 2026-11-14). A new lead from Wine 11.22's
+   `dlls/shell32/autocomplete.c`: `enumerate_strings()` calls
+   `IEnumString::Next(1)` until it returns `S_FALSE` or a failure and
+   deliberately ignores the returned count (a comment names a game whose
+   `Next` never sets it). If AutoCAD's enumerator ends with `S_OK` and 0
+   items, Wine loops for ever - which would explain 44,179 `IsNetDrive`
+   calls in a folder with two files. Hypothesis, to be measured on
+   Windows 10 (offline VM) with a MEASURE program: an `IEnumString` that
+   returns `S_OK` with 0 items after N, counting the calls Windows'
+   autocomplete makes. The resident memory of `acad.exe` stayed flat
+   during a freeze (about 1.11 GB), but that check is too coarse to rule
+   the loop out (pointers only, about 80 kB per 5 s).
+6. **AutoCAD did not exit** after Hardware Acceleration was switched on
+   and AutoCAD closed: `acad.exe` stayed with 5.6 GB resident, state `S`,
+   waiting in `ntsync_schedule`; `wineserver -k` (probably run without the
+   prefix's environment) and `winedbg --command "bt all"` hung too; ended
+   with `kill -9`. Not analysed.
+7. **`Profile.aws` grew again** - 11 MB after this session (normal: a few
+   dozen kB); AutoCAD reported "Unable to load profile file" at one start.
+   As on the MacBook, after forced ends.
+8. Small: `setup-prefix.sh` maps `D:` to `~/Inventor` (the Inventor
+   project's isolation default); AutoCAD should have its own folder.
+
+### Next (when AutoCAD is picked up again)
+
+- The installer review for AutoCAD, as for Inventor: odis-audit, Windows
+  reference install in the offline VM, `compare-reference.py`; then the
+  proposals above (SKIP names, callback Wine, DXVK/vkd3d in the AutoCAD
+  setup) as pull requests in the Inventor project.
+- `SAVEAS` with hardware acceleration on; a backtrace at the fail fast
+  (Wine's crash dialog, "Show Details").
+- The autocomplete MEASURE program (winum, offline VM).
+- `Profile.aws`: the long line (`awk 'length($0)>10000'`) of the 11 MB file
+  kept aside.

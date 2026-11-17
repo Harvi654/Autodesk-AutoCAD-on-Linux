@@ -1,12 +1,22 @@
 # AutoCAD 2027 - status (experimental)
 
+**2026-11-17: installs and starts with the Inventor project's installer
+v0.4.0 and winum-11.22-1 on the desktop PC** - ACAD Private lands in the
+right folder now, so `fix-acadprivate.sh` is not needed for a new install.
+Open: `SAVEAS` crashes (fail fast in .NET's `D3DCompiler_47_cor3.dll`, also
+without the file dialog), the Save As dialog freezes while typing, ODIS and
+Access get installed, the sign-in callback picks the wrong Wine. Details:
+[autocad-experiment-2026-11.md](autocad-experiment-2026-11.md), section
+"2026-11-17".
+
 **2026-11-13: licensed and running under Wine.** The licensing error below
 was caused by the "ACAD Private" package (`acadprivate.msi`) landing in
 `C:\Program Files\` instead of the AutoCAD folder (the installer does not
 expand `%ACAD_INSTALL_PATH%`); with `AcJab.dll`, `AdMigrator.xml`,
 `Support\AcCommandWeight.xml` and `MsiKeyFile\` copied into
 `C:\Program Files\Autodesk\AutoCAD 2027\`, AutoCAD starts, signs in and
-draws. Open: saving / opening a DWG crashes (R6025, pure virtual call).
+draws. Open then: saving / opening a DWG crashed (R6025); on 2026-11-14 that
+turned out to be the file dialog freezing (see the experiment notes).
 How to reproduce and everything found:
 [autocad-experiment-2026-11.md](autocad-experiment-2026-11.md) (sections
 from "2026-11-13 evening" on). The older notes below are kept as written.
