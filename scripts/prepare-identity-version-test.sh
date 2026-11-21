@@ -8,7 +8,7 @@ die() {
     exit 1
 }
 
-[[ $# == 1 ]] || die 'Usage: prepare-identity-version-test.sh DIALOG_TEST_DIRECTORY'
+[[ $# == 1 || $# == 2 ]] || die 'Usage: prepare-identity-version-test.sh DIALOG_TEST_DIRECTORY [INSTALLER_EXE]'
 source_work=$(realpath -e -- "$1")
 source_prefix="$source_work/candidate-prefix"
 runtime=$(realpath -e -- "$source_work/wine")
@@ -35,8 +35,12 @@ fi
 work=$(mktemp -d "$(dirname -- "$source_work")/.acad-identity-1.19.2.XXXXXXXX")
 printf 'Test directory: %s\n' "$work"
 installer="$work/AdskIdentityManager-Installer.exe"
-curl -fLsS --retry 2 --max-time 180 \
-    "https://up1.autodesk.com/Windows/$version/AdskIdentityManager-Installer.exe" -o "$installer"
+if [[ $# == 2 ]]; then
+    installer=$(realpath -e -- "$2")
+else
+    curl -fLsS --retry 2 --max-time 180 \
+        "https://up1.autodesk.com/Windows/$version/AdskIdentityManager-Installer.exe" -o "$installer"
+fi
 printf '%s  %s\n' "$installer_sha" "$installer" | sha256sum -c -
 
 export WINEPREFIX="$work/candidate-prefix"
@@ -46,9 +50,16 @@ test "$(realpath -e -- "$WINEPREFIX/dosdevices/c:")" = "$WINEPREFIX/drive_c"
 [[ $(realpath -e -- "$WINEPREFIX/$identity/Current") == "$WINEPREFIX/"* ]]
 ln -s -- "$runtime" "$work/wine"
 export WINELOADER="$runtime/bin/wine" WINESERVER="$runtime/bin/wineserver"
-export WINEDEBUG=-all
-printf 'Complete the Identity Manager installation in its window.\n'
-"$WINELOADER" "$installer" > "$work/install-identity.log" 2>&1 ||
+export WINEDEBUG=-all,err+all
+staged="$WINEPREFIX/drive_c/AdskIdentityManager-Installer.exe"
+[[ ! -e "$staged" && ! -L "$staged" ]] || die 'The installer filename is already in use on the test C: drive.'
+cp -- "$installer" "$staged"
+cmp -- "$installer" "$staged"
+printf 'Starting the verified installer from the test C: drive. Complete the installation in its window.\n'
+(
+    cd "$WINEPREFIX/drive_c" &&
+    "$WINELOADER" 'C:\AdskIdentityManager-Installer.exe'
+) > "$work/install-identity.log" 2>&1 ||
     die "Identity Manager installer failed. See $work/install-identity.log"
 
 base="$WINEPREFIX/$identity"

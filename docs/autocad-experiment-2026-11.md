@@ -1074,3 +1074,13 @@ the AdODIS program directory before handing the candidate to the original
 SCM trace. The staging checks passed with a synthetic prefix and a mock
 installer. The vendor installation under Wine is pending.
 [Autodesk Identity Manager update](https://www.autodesk.com/support/technical/article/caas/tsarticles/ts/7zbgTemIhA3ltRs4eACL0g.html)
+
+The first attempt verified the package checksum and then displayed
+"Installer payload initialization failed" when launched from outside the
+prefix. AutoCAD did not start. Earlier Autodesk InstallBuilder tests in
+this record showed the same message from the image drive and succeeded
+from `C:\\`. The retry stages the same verified EXE at the root of a
+fresh test `C:\\` and launches it by its Windows path. Pass the previously
+downloaded installer as the optional second argument to reuse it. The
+copy, Windows path, and verification checks passed with the simulated
+installer. The result with the real installer remains pending.
