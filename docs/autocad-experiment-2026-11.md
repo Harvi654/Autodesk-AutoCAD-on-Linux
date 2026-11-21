@@ -1152,3 +1152,14 @@ the verified installer once in the existing copy with its unattended
 options. The retry saves separate output and has a four-minute timeout.
 The normal verification gates apply before the SCM trial starts.
 [Autodesk unattended installation](https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/How-install-the-AdskLicensing-component-silently.html)
+
+The unattended retry hit the four-minute timeout and returned `124` from
+the shell timeout wrapper. This round ends without a matched AutoCAD run.
+The prior check confirmed the deployed executables. The last confirmed
+blocker is selection of the active licensing package. The exact installer
+phase at the timeout is unknown. Check the saved retry log and
+`AdskLicensing-install.log` under the test prefix's user Temp directory
+for a junction step, service startup, dependency setup or an installer
+error code. Share only those markers and counts. A readback with
+`--resume` can reuse the same test copy if the existing package selection
+and SCM checks pass after the timeout. The readback runs no installer.
