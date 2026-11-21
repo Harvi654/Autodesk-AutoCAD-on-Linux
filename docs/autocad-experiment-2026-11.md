@@ -1038,3 +1038,19 @@ this Windows control and the latest Wine reproduction. Comparing the
 installed executables can be done offline with AutoCAD closed. Use the
 service executable path from the native SCM registration and the
 `Current` paths reported by the Wine reproduction.
+
+The SHA-256 checks differed for both `AdskLicensingService.exe` and
+`AdskIdentityManager.exe`. That establishes a binary difference. The file
+versions and the cause of the dialog remain unknown. The Windows control
+VM also has Inventor. On Windows, AutoCAD and Inventor use the shared
+Desktop Licensing Service and Identity Manager, both of which Autodesk
+updates separately. Autodesk documents that an Inventor update within the
+same release year leaves shared components unchanged. The VM's install
+history does not establish which operation put those binaries in place.
+[Autodesk licensing components](https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/Is-there-a-way-reinstalling-Autodesk-Licensing-Programs-only.html)
+[Autodesk shared component updates](https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/Question-on-Consequences-of-Updating-Common-Components-for-Autodesk-products.html)
+
+Record the file version metadata for the Windows executables and the
+version folders selected by `Current` in the Wine trace prefix. Compare
+the results before choosing a version for a controlled trial. Use a copy
+of the prefix and an official Autodesk installer for a component trial.
