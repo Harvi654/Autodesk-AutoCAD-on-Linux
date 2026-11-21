@@ -1003,3 +1003,22 @@ also show the last timestamp before the dialog. This checks the saved
 logs without repeating the run. If the files have no timestamps around
 the alert, compare the logging cadence with a healthy Windows session
 using the same SDK log level before treating a quiet log as a symptom.
+
+Both Wine SDK files had zero recognized timestamps in those windows.
+Their last timestamps preceded the dialog by 118.96 and 111.68 seconds.
+The dialog occurred about 139 seconds after the launch log timestamp, so
+the SDK entries stopped about 20 and 27 seconds into the run.
+
+The native Windows control uses the same product release and a healthy
+signed-in session. Close the Wine session and any existing AutoCAD process
+in the Windows VM. Copy `docs/autocad-tools/licensing-sdk-windows.ps1` to
+the VM and run it in Windows PowerShell. It launches AutoCAD with
+`ADLSDK_LOG_LEVEL=T`. Open a blank drawing and wait for the five-minute
+prompt. Record whether the dialog appeared, close AutoCAD, then let the
+script read the logs. Pass `-Acad` with the executable's path for an
+installation outside the standard directory.
+
+The report gives the last recognized timestamp for each recently updated
+SDK file and the count between 109 and 154 seconds after launch. That
+interval corresponds to the window used on Wine. The control reports
+counts and relative times. The original logs stay in the VM.
