@@ -818,3 +818,38 @@ open a copy of the earlier one-line drawing, type a fresh name in the
 Save As dialog, add a second line and use `QSAVE`. Close and reopen the
 DWG in the desktop dialog and verify both lines are present.
 [Combined setup](https://github.com/Harvi654/winum/commit/54011be) · [Shell32 v2 artifact](https://github.com/Harvi654/winum/actions/runs/44562084665)
+
+## 2026-11-21: Desktop Licensing Service connection lost after startup
+
+The desktop alert was reproduced during idle use on the combined test
+runtime and after 2 minutes and 21 seconds on its aeb7a59 reference
+with the original UCRT and Shell32 DLLs. AutoCAD 2027 remained open
+for five minutes on Windows 10, where the Service Control Manager
+reported AdskLicensingService running as WIN32_OWN_PROCESS.
+
+- On Wine, the licensing process remained present around the alert and
+  the AutoCAD TCP connection stayed established. The loopback trace
+  showed a 42-byte server segment and a 46-byte client segment about
+  every 45 seconds. Two such exchanges occurred after the alert.
+  Transport metadata establishes the exchange and leaves the licensing
+  result unknown.
+- Identity Manager stayed up. The AutoCAD IsLoggedIn and IsLoginValid
+  requests both succeeded about 11 seconds before the marker. The
+  validity request returned true in about 84 ms. The 3-second and
+  15-second values in its log were configured wait limits.
+- The alert was created in acad.exe through TaskDialogIndirect.
+  A snapshot of the dialog stack ended in the Common Controls modal loop.
+  The return address from the entry trace had no module match in the
+  captured process map.
+- The normal launcher starts AdskLicensingService.exe directly.
+  A paired launch through the installed Service Control Manager entry
+  returned error 1053 after ten seconds in process_send_start_message.
+  The service stayed STOPPED and that trial stopped before AutoCAD
+  launched. Wine reported services.exe in console session 1.
+
+The next comparison isolates reporting of the manager's session in
+process enumeration, the field Go can use for service-mode detection.
+First require the registered service to reach RUNNING. Then repeat the
+five-minute AutoCAD control. The effects on service startup and the
+desktop alert are separate results.
+[Winum service-manager candidate](https://github.com/Harvi654/winum/tree/d3a6c2e/patches/candidates/server-services-session-report)
