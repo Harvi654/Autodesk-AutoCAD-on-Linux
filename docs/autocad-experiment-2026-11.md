@@ -853,3 +853,12 @@ First require the registered service to reach RUNNING. Then repeat the
 five-minute AutoCAD control. The effects on service startup and the
 desktop alert are separate results.
 [Winum service-manager candidate](https://github.com/Harvi654/winum/tree/d3a6c2e/patches/candidates/server-services-session-report)
+
+The session-reporting candidate allowed the registered service to reach
+RUNNING. The dispatcher call followed the SCM start message by about
+47 ms. Connection Lost still appeared around 2 minutes and 20 seconds.
+A Windows VM AutoCAD session was also open in that run. The follow-up
+starts the same candidate with the VM session closed and captures only
+the licensing service's Wine signals around the alert. The report
+includes the SCM state, method names and numeric status codes.
+[Service diagnostic script](https://github.com/Harvi654/winum/blob/ec0bc6e/scripts/trace-autocad-licensing-service.sh)
