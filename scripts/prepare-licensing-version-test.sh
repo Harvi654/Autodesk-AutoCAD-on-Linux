@@ -10,13 +10,15 @@ die() {
 
 resume=0
 retry_installer=0
-if [[ ${1:-} == --resume || ${1:-} == --retry-installer ]]; then
+select_for_test=0
+if [[ ${1:-} == --resume || ${1:-} == --retry-installer || ${1:-} == --select-for-test ]]; then
     [[ $1 != --retry-installer ]] || retry_installer=1
+    [[ $1 != --select-for-test ]] || select_for_test=1
     resume=1
     shift
 fi
 (( $# == 1 + resume )) ||
-    die 'Usage: prepare-licensing-version-test.sh SOURCE_TEST_DIRECTORY, or [--resume|--retry-installer] SOURCE_TEST_DIRECTORY LICENSING_TEST_COPY'
+    die 'Usage: prepare-licensing-version-test.sh SOURCE_TEST_DIRECTORY, or [--resume|--retry-installer|--select-for-test] SOURCE_TEST_DIRECTORY LICENSING_TEST_COPY'
 source_work=$(realpath -e -- "$1")
 source_prefix="$source_work/candidate-prefix"
 runtime=$(realpath -e -- "$source_work/wine")
@@ -138,6 +140,29 @@ print(expected[path])
 PY
 )
 
+selection_mode=installer
+selection_backup="$work/licensing-selection.previous"
+if (( select_for_test )) && [[ ! -d "$selection_backup" ]]; then
+    timeout 10s "$WINESERVER" -k || true
+    timeout 10s "$WINESERVER" -w || die 'Wine did not stop in the licensing test copy.'
+    mkdir -- "$selection_backup"
+    for name in Current 'Current?' CurrentSDK 'CurrentSDK?' version.ini; do
+        if [[ -e "$base/$name" || -L "$base/$name" ]]; then
+            mv -T -- "$base/$name" "$selection_backup/$name"
+        fi
+    done
+    printf '[General]\r\nversion=%s\r\n' "$version" > "$base/version.ini"
+    ln -s -- "$version" "$base/Current"
+    if [[ -d "$base/$version/AdskLicensingSDK" ]]; then
+        ln -s -- "$version/AdskLicensingSDK" "$base/CurrentSDK"
+    fi
+fi
+if [[ -d "$selection_backup" ]]; then
+    selection_mode=manual_test
+    test "$(realpath -e -- "$base/Current")" = "$base/$version" || die 'The test selection is incomplete.'
+    tr -d '\r' < "$base/version.ini" | grep -Fx "version=$version" >/dev/null || die 'The test version metadata is incomplete.'
+fi
+
 if [[ $(realpath -e -- "$base/Current" 2>/dev/null) != "$base/$version" ]]; then
     if (( resume )) && [[ $selection == Current ]]; then
         if [[ ! -r "$base/version.ini" ]] ||
@@ -157,5 +182,7 @@ test "$(realpath -e -- "$base/Current/AdskLicensingService/AdskLicensingService.
 {
     cat "$source_work/COMBINED-BUILDINFO"
     printf 'licensing_package_version=%s\nlicensing_exe_sha256=%s\n' "$version" "$vm_service_sha"
+    printf 'licensing_package_selection=%s\n' "$selection_mode"
 } > "$work/COMBINED-BUILDINFO"
+printf 'licensing_package_selection=%s\n' "$selection_mode"
 printf 'licensing_matches_windows=1 identity_matches_windows=1 scm_selects_matched_licensing=1\n'

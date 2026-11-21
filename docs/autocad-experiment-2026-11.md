@@ -1163,3 +1163,15 @@ for a junction step, service startup, dependency setup or an installer
 error code. Share only those markers and counts. A readback with
 `--resume` can reuse the same test copy if the existing package selection
 and SCM checks pass after the timeout. The readback runs no installer.
+
+The post-timeout readback again matched the two executables. The package
+selection was still stale. The filtered retry log contained 75 bytes and
+showed none of the selected phase markers. Further installer retries
+were stopped at this point. The `--select-for-test` option runs a separate
+comparison with the matching, already deployed service. It backs up the
+version-selection files in the disposable copy and selects `17.0.0.16519`
+using the same `version.ini` and relative links as the Inventor installer
+uses for junction recovery. It requires an existing SCM entry that points
+to `Current` or the verified version path. It records `manual_test` in the
+manifest. The resulting run measures the manually selected service in
+Wine. Completion of the original vendor update remains unverified.
