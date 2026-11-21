@@ -1054,3 +1054,23 @@ Record the file version metadata for the Windows executables and the
 version folders selected by `Current` in the Wine trace prefix. Compare
 the results before choosing a version for a controlled trial. Use a copy
 of the prefix and an official Autodesk installer for a component trial.
+
+The Windows Identity Manager executable reports `1.19.2.0` and Wine's
+`Current` points to `1.16.5.1`. Windows reports `12.13.1.1537` as the
+licensing service executable's file version. The Wine directory
+`16.0.3.14414` is an Autodesk licensing installer release number.
+Ranking those two licensing numbers would mix different fields.
+[Autodesk licensing release notes](https://www.autodesk.com/support/technical/article/caas/tsarticles/ts/6jWlafu6rb46GKeh4N2ssk.html)
+
+Test the Identity Manager difference first. Autodesk provides the UCT
+update for desktop products and a separate standalone installer in its
+Fusion instructions. The staged Wine experiment uses the standalone
+package so the candidate can be tested with AdODIS held aside. The script
+pins the official package, copies the existing dialog trace prefix, and
+checks that the resulting `AdskIdentityManager.exe` has the reference VM
+hash. It checks the active licensing package's files against the source
+copy, including the agent and its on-disk SSO plug-in. It also checks for
+the AdODIS program directory before handing the candidate to the original
+SCM trace. The staging checks passed with a synthetic prefix and a mock
+installer. The vendor installation under Wine is pending.
+[Autodesk Identity Manager update](https://www.autodesk.com/support/technical/article/caas/tsarticles/ts/7zbgTemIhA3ltRs4eACL0g.html)

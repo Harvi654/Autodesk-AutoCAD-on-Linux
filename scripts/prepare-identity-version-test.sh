@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Prepare an Identity Manager version comparison on an existing test prefix.
+set -euo pipefail
+umask 077
+
+die() {
+    printf '%s\n' "$*" >&2
+    exit 1
+}
+
+[[ $# == 1 ]] || die 'Usage: prepare-identity-version-test.sh DIALOG_TEST_DIRECTORY'
+source_work=$(realpath -e -- "$1")
+source_prefix="$source_work/candidate-prefix"
+runtime=$(realpath -e -- "$source_work/wine")
+test "$(realpath -e -- "$source_prefix")" = "$source_prefix"
+test -f "$source_prefix/drive_c/Program Files/Autodesk/AutoCAD 2027/acad.exe"
+grep -Fxq 'dialog_origin_trace=1' "$source_work/COMBINED-BUILDINFO"
+grep -Fxq 'odis_program_directory=held' "$source_work/COMBINED-BUILDINFO"
+[[ -x "$runtime/bin/wine" && -x "$runtime/bin/wineserver" ]]
+
+version=1.19.2.0
+identity='drive_c/Program Files/Autodesk/AdskIdentityManager'
+licensing='drive_c/Program Files (x86)/Common Files/Autodesk Shared/AdskLicensing/Current'
+odis='drive_c/Program Files/Autodesk/AdODIS'
+installer_sha=1c5f354b8f96042da0cac94f5a68b89fa1e94b82311ba86540447eb60486fcea
+vm_identity_sha=6b84da687ae553c6180e3912aab82aa2b1685579e402f2308a96ee1b0ef877ad
+test -f "$source_prefix/$licensing/AdskLicensingService/AdskLicensingService.exe"
+test "$(realpath -e -- "$source_prefix/$identity/Current")" = "$source_prefix/$identity/1.16.5.1" ||
+    die 'The source prefix does not select Identity Manager 1.16.5.1.'
+test ! -e "$source_prefix/$odis"
+if ! WINEPREFIX="$source_prefix" timeout 10s "$runtime/bin/wineserver" -w; then
+    die 'Close the source AutoCAD run before copying the prefix.'
+fi
+
+work=$(mktemp -d "$(dirname -- "$source_work")/.acad-identity-1.19.2.XXXXXXXX")
+printf 'Test directory: %s\n' "$work"
+installer="$work/AdskIdentityManager-Installer.exe"
+curl -fLsS --retry 2 --max-time 180 \
+    "https://up1.autodesk.com/Windows/$version/AdskIdentityManager-Installer.exe" -o "$installer"
+printf '%s  %s\n' "$installer_sha" "$installer" | sha256sum -c -
+
+export WINEPREFIX="$work/candidate-prefix"
+cp -aT --reflink=auto -- "$source_prefix" "$WINEPREFIX"
+test "$(realpath -e -- "$WINEPREFIX/dosdevices/c:")" = "$WINEPREFIX/drive_c"
+[[ $(realpath -e -- "$WINEPREFIX/$licensing") == "$WINEPREFIX/"* ]]
+[[ $(realpath -e -- "$WINEPREFIX/$identity/Current") == "$WINEPREFIX/"* ]]
+ln -s -- "$runtime" "$work/wine"
+export WINELOADER="$runtime/bin/wine" WINESERVER="$runtime/bin/wineserver"
+export WINEDEBUG=-all
+printf 'Complete the Identity Manager installation in its window.\n'
+"$WINELOADER" "$installer" > "$work/install-identity.log" 2>&1 ||
+    die "Identity Manager installer failed. See $work/install-identity.log"
+
+base="$WINEPREFIX/$identity"
+test "$(realpath -e -- "$base")" = "$base"
+updated="$base/$version/AdskIdentityManager.exe"
+test -f "$updated" || die "Identity Manager $version did not appear in the test prefix."
+actual_sha=$(sha256sum < "$updated")
+actual_sha=${actual_sha%% *}
+printf 'identity_version_folder=%s\nidentity_sha256=%s\n' "$version" "$actual_sha"
+test "$actual_sha" = "$vm_identity_sha" || die 'Identity Manager does not match the Windows reference hash.'
+
+test ! -e "$WINEPREFIX/$odis" || die 'AdODIS appeared during installation.'
+[[ $(realpath -e -- "$WINEPREFIX/$licensing") == "$WINEPREFIX/"* ]]
+if ! diff -qr -- "$source_prefix/$licensing/" "$WINEPREFIX/$licensing/" > "$work/licensing-files.diff"; then
+    die 'Licensing package files differ after installation. Inspect licensing-files.diff locally.'
+fi
+if ! cmp -s -- "$updated" "$base/Current/AdskIdentityManager.exe"; then
+    if [[ -e "$base/Current" || -L "$base/Current" ]]; then
+        mv -T -- "$base/Current" "$work/identity-current.previous"
+    fi
+    ln -s -- "$version" "$base/Current"
+fi
+cmp -- "$updated" "$base/Current/AdskIdentityManager.exe"
+{
+    cat "$source_work/COMBINED-BUILDINFO"
+    printf 'identity_version=%s\nidentity_sha256=%s\n' "$version" "$actual_sha"
+} > "$work/COMBINED-BUILDINFO"
+printf 'identity_matches_windows=1 licensing_files_match_source=1\n'
