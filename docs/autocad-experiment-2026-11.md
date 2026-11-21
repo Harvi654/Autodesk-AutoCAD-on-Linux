@@ -1112,3 +1112,21 @@ directory for the SCM-registered executable. Use the installer registry
 entry as supporting evidence if the executable path uses an unresolved
 `Current` junction. Record the executable file version separately from
 the package version before selecting a matching Autodesk installer.
+
+The Windows SCM path resolves to licensing package `17.0.0.16519`. Its
+service executable reports file version `12.13.1.1537`. The Wine control
+uses licensing package `16.0.3.14414`. Autodesk's September 2026 notes for
+`17.0.0.16519` report fixing intermittent repeated connection errors at
+product launch. The alert here occurs about two minutes into the run, so
+the release note alone does not establish a fix for this case.
+[Autodesk licensing release notes](https://www.autodesk.com/support/technical/article/caas/tsarticles/ts/6jWlafu6rb46GKeh4N2ssk.html)
+
+Run `scripts/prepare-licensing-version-test.sh MATCHED_IDENTITY_TEST_DIRECTORY`
+against the completed Identity Manager trial. The script creates a copy,
+verifies the official Windows ZIP for `17.0.0.16519` and runs the Autodesk
+installer from the test `C:` drive. It checks the service executable hash
+against the VM, verifies the Identity Manager executable again, and checks
+the SCM-registered path. The normal SCM/dialog trace then measures the
+result. The preparation checks were exercised on a synthetic prefix,
+including an installer error and a stale SCM path. The real upgrade and
+AutoCAD run are pending.
