@@ -988,3 +988,18 @@ SDK log files updated since launch. The report counts parsed timestamps
 and includes allowlisted events up to the dialog estimate. If the estimate
 is unavailable, it ends at the terminal marker. The SDK setting was used
 in the earlier startup measurements in this record.
+
+The SDK trace run reproduced the same dialog stack. The service stayed
+`RUNNING`. The SDK summary found two updated files and 200 timestamped
+entries from launch to the estimated dialog entry, 184 of which matched
+the filter. The last selected SDK entry was about 112 seconds before
+the dialog. It reported a source location with no selected failure.
+The aggregate counts include entries the event filter skipped, so the
+last selected record cannot establish when SDK logging stopped.
+
+The per-file `sdk_activity` lines count every parseable timestamp in the
+last 30 seconds before the dialog and the first 15 seconds after it. They
+also show the last timestamp before the dialog. This checks the saved
+logs without repeating the run. If the files have no timestamps around
+the alert, compare the logging cadence with a healthy Windows session
+using the same SDK log level before treating a quiet log as a symptom.

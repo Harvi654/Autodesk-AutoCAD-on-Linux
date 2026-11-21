@@ -97,9 +97,11 @@ def print_identity_history(events, reference):
               f"last_10s={len(near)} recent={last_near}")
 
 
-def summarize(kind, paths, marker, dialog, *, start=-90, end=8, identity_history=False):
+def summarize(kind, paths, marker, dialog, *, start=-90, end=8, identity_history=False, sdk_activity=False):
     counts, events = Counter(), []
-    for path in paths:
+    activity = []
+    for index, path in enumerate(paths, 1):
+        file_counts, last_before, first_after = Counter(), None, None
         with path.open(encoding="utf-8", errors="replace") as stream:
             for line in stream:
                 stamp = STAMP.search(line[:100])
@@ -107,6 +109,15 @@ def summarize(kind, paths, marker, dialog, *, start=-90, end=8, identity_history
                 if delta is None:
                     continue
                 counts["timestamped"] += 1
+                if sdk_activity and start <= delta <= end + 15:
+                    relative = delta - end
+                    if relative <= 0:
+                        last_before = max(last_before, relative) if last_before is not None else relative
+                        if relative >= -30:
+                            file_counts["last_30s"] += 1
+                    else:
+                        first_after = min(first_after, relative) if first_after is not None else relative
+                        file_counts["next_15s"] += 1
                 if not start <= delta <= end:
                     continue
                 counts["in_window"] += 1
@@ -125,9 +136,18 @@ def summarize(kind, paths, marker, dialog, *, start=-90, end=8, identity_history
                 events.append((delta, proc[1].lower() if proc else "unknown",
                                op[1].lower() if op else "-", ",".join(sorted(tags)) or "-",
                                site[1] if site else "-"))
+        if sdk_activity:
+            before = "-" if last_before is None else f"{last_before:+.2f}s"
+            after = "-" if first_after is None else f"{first_after:+.2f}s"
+            activity.append(f"sdk_activity file={index} last_before={before} last_30s={file_counts['last_30s']} "
+                            f"first_after={after} next_15s={file_counts['next_15s']}")
     print(f"{kind} files={len(paths)} window_entries={counts['in_window']} matched={counts['matched']}")
     if kind == "sdk":
         print(f"sdk_timestamped_entries={counts['timestamped']}")
+    if sdk_activity:
+        print(f"sdk_activity_reference={'dialog_estimate' if dialog is not None else 'enter_marker'}")
+        for row in activity:
+            print(row)
     if identity_history:
         print(f"history_reference={'dialog_estimate' if dialog is not None else 'enter_marker'}")
         print_identity_history(events, end)
@@ -176,7 +196,8 @@ def main():
         paths = sorted({p.resolve() for pattern in patterns for p in drive.glob(pattern) if p.is_file()})
         if args.sdk_trace:
             paths = [path for path in paths if path.stat().st_mtime >= log[1].timestamp()]
-        summarize(kind, paths, marker, dialog, start=start, end=end, identity_history=args.identity_history)
+        summarize(kind, paths, marker, dialog, start=start, end=end,
+                  identity_history=args.identity_history, sdk_activity=args.sdk_trace)
 
 
 if __name__ == "__main__":
