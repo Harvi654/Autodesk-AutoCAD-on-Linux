@@ -782,9 +782,12 @@ AutoCAD test support treating it as an inherited mismatch.
 
 Independent review confirmed the x86-64 UCRT scope. Candidate v2
 explicitly excludes ARM64EC and retains the tested x64 behavior. The
-new UCRT test asserts the native Windows x64 result of 32. The Windows
-MEASURE bundle runs in both architectures so the i686 contract can be
-recorded before promotion.
+new UCRT test asserts the native Windows x64 result of 32. CI built the
+two variants of UCRT from Wine 11.22 for x86-64 and i386 and ran all eight
+UCRT test units per architecture on each variant. The size assertion
+failed on the baseline and passed on the candidate, with zero new
+failures. The Windows MEASURE bundle runs in both architectures so the
+i686 contract can be recorded before promotion.
 [Winum candidate and test instructions](https://github.com/Harvi654/winum/tree/ca81d7d/patches/candidates/ucrtbase-cxx-exception-size) · [Build and tests](https://github.com/Harvi654/winum/actions/runs/44905557665)
 
 ### Filename editing and profile
