@@ -1084,3 +1084,15 @@ fresh test `C:\\` and launches it by its Windows path. Pass the previously
 downloaded installer as the optional second argument to reuse it. The
 copy, Windows path, and verification checks passed with the simulated
 installer. The result with the real installer remains pending.
+
+The real installer progressed through payload extraction from `C:\\`
+and displayed its completion page, but reported a failed post-install
+`mklink /J` for Identity Manager's `Current` directory and returned
+failure. The `--resume SOURCE_TEST_DIRECTORY IDENTITY_TEST_COPY` mode
+checks the staged package and the installed `1.19.2.0` executable in the
+existing copy. If the executable matches the VM and the licensing files
+match the source, it saves the unusable or stale `Current` path and links
+`Current` to the verified version folder. The relative symlink follows
+the approach used by the prefix setup for Autodesk junctions. The resume
+path was checked with a simulated post-install failure and a hash
+mismatch. AutoCAD has yet to run with this candidate.
