@@ -9,12 +9,14 @@ die() {
 }
 
 resume=0
-if [[ ${1:-} == --resume ]]; then
+retry_installer=0
+if [[ ${1:-} == --resume || ${1:-} == --retry-installer ]]; then
+    [[ $1 != --retry-installer ]] || retry_installer=1
     resume=1
     shift
 fi
 (( $# == 1 + resume )) ||
-    die 'Usage: prepare-licensing-version-test.sh MATCHED_IDENTITY_TEST_DIRECTORY, or --resume SOURCE_TEST_DIRECTORY LICENSING_TEST_COPY'
+    die 'Usage: prepare-licensing-version-test.sh SOURCE_TEST_DIRECTORY, or [--resume|--retry-installer] SOURCE_TEST_DIRECTORY LICENSING_TEST_COPY'
 source_work=$(realpath -e -- "$1")
 source_prefix="$source_work/candidate-prefix"
 runtime=$(realpath -e -- "$source_work/wine")
@@ -68,24 +70,38 @@ fi
 test "$(realpath -e -- "$WINEPREFIX")" = "$WINEPREFIX" || die 'The candidate prefix resolves outside the test copy.'
 test "$(realpath -e -- "$WINEPREFIX/dosdevices/c:")" = "$WINEPREFIX/drive_c" ||
     die 'The test C: drive does not resolve inside the candidate prefix.'
-if (( ! resume )); then
-    test "$(realpath -e -- "$WINEPREFIX/$licensing/Current")" = "$WINEPREFIX/$licensing/16.0.3.14414"
+if (( ! resume || retry_installer )); then
+    if (( ! resume )); then
+        test "$(realpath -e -- "$WINEPREFIX/$licensing/Current")" = "$WINEPREFIX/$licensing/16.0.3.14414"
+    else
+        timeout 10s "$WINESERVER" -k || true
+        timeout 10s "$WINESERVER" -w || die 'Wine did not stop in the licensing test copy.'
+    fi
+    test "$(realpath -e -- "$WINEPREFIX/$licensing")" = "$WINEPREFIX/$licensing"
     [[ $(realpath -e -- "$WINEPREFIX/$identity") == "$WINEPREFIX/"* ]]
     stage=$(mktemp -d "$WINEPREFIX/drive_c/winum-licensing.XXXXXXXX")
     unzip -p "$archive" AdskLicensing-installer.exe > "$stage/AdskLicensing-installer.exe"
     test -s "$stage/AdskLicensing-installer.exe"
-    printf 'Complete the Autodesk Licensing Service installation in its window.\n'
+    installer_log="$work/install-licensing.log"
+    launch=("$WINELOADER" "C:\\${stage##*/}\\AdskLicensing-installer.exe")
+    if (( retry_installer )); then
+        installer_log=$(mktemp "$work/install-licensing-retry.XXXXXXXX.log")
+        launch=(timeout -k 10s 240s "${launch[@]}" --mode unattended --unattendedmodeui none)
+        printf 'Retrying the verified installer in unattended mode. This can take up to four minutes.\n'
+    else
+        printf 'Complete the Autodesk Licensing Service installation in its window.\n'
+    fi
     install_rc=0
     (
         cd "$stage" &&
-        "$WINELOADER" "C:\\${stage##*/}\\AdskLicensing-installer.exe"
-    ) > "$work/install-licensing.log" 2>&1 || install_rc=$?
+        "${launch[@]}"
+    ) > "$installer_log" 2>&1 || install_rc=$?
     printf 'licensing_installer_exit=%s\n' "$install_rc"
     if (( install_rc != 0 )); then
         shopt -s nullglob
-        logs=("$work/install-licensing.log" "$WINEPREFIX"/drive_c/users/*/AppData/Local/Temp/AdskLicensing-install.log)
+        logs=("$installer_log" "$WINEPREFIX"/drive_c/users/*/AppData/Local/Temp/AdskLicensing-install.log)
         { grep -ahoE 'LIC-INST-ERROR-[0-9]+|error code 1053' "${logs[@]}" || true; } | sort -u
-        die "The Autodesk installer did not complete. Installer output: $work/install-licensing.log"
+        die "The Autodesk installer did not complete. Installer output: $installer_log"
     fi
 fi
 

@@ -1140,3 +1140,15 @@ SCM path. If SCM uses the `Current` alias and the link is stale, resume
 requires the installer to have recorded the new package in `version.ini`
 before repairing the link. The simulated tests covered an interrupted
 install, an incomplete version selection and a stale SCM registration.
+
+The resumed check verified the downloaded archive and matched the two
+installed executables against the VM. The SCM uses the `Current` alias,
+but neither that alias nor `version.ini` selected the new package. The
+trial stopped before launching AutoCAD. This proves the files were
+unpacked and leaves the update's final registration steps unresolved.
+
+Use `--retry-installer SOURCE_TEST_DIRECTORY LICENSING_TEST_COPY` to run
+the verified installer once in the existing copy with its unattended
+options. The retry saves separate output and has a four-minute timeout.
+The normal verification gates apply before the SCM trial starts.
+[Autodesk unattended installation](https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/How-install-the-AdskLicensing-component-silently.html)
