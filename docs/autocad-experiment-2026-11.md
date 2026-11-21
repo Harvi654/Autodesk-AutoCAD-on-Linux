@@ -923,3 +923,25 @@ Genuine Service installation test stopped at the `killBeacon` action,
 which loads Windows PowerShell on Windows. Its role in AutoCAD's alert
 remains open. The component observer can show whether it is configured
 and running on the test prefix. [Inventor installation measurements](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/blob/18a9981/docs/installer-completeness-review.md#on-purpose-decide-or-document)
+
+### Dialog entry in the prefix without Access and ODIS
+
+The mark came about 144 seconds after the launcher announced the AutoCAD
+log. The entry trace captured the precise Connection Lost dialog inside
+AutoCAD. Frames 4 through 8 belong to `acad.exe`, and frames 9 through 15
+belong to `accore.dll`. The direct caller and the first four captured
+frames are executable mapped memory (`MEM_MAPPED`, `PAGE_EXECUTE_READ`)
+with no name from the module lookup. The stack identifies the display
+path. The event that triggered it remains unknown.
+
+AdskLicensingService remained `RUNNING` through the capture. This run
+yielded zero parsed service log entries near the marker. The earlier
+post-marker timeout is still uncorrelated with the dialog. Before taking
+another trace, inspect the existing client-side Identity Manager and
+licensing SDK logs alongside the service log. Run
+`python3 docs/autocad-tools/licensing-client-window.py TRACE_DIRECTORY`
+with the existing trace directory beside `candidate-prefix`. The summary
+reports allowlisted event names, relative times and counts near the
+terminal marker. For timestamps without a time zone it uses the closer
+of the marker's local offset and UTC. Empty output counts can reflect
+missing files, sparse logging or unrecognized timestamps.
