@@ -1022,3 +1022,19 @@ The report gives the last recognized timestamp for each recently updated
 SDK file and the count between 109 and 154 seconds after launch. That
 interval corresponds to the window used on Wine. The control reports
 counts and relative times. The original logs stay in the VM.
+
+The native Windows control ran for 300.04 seconds. AutoCAD was still open
+at the cutoff, the licensing service was `Running`, and the user reported
+no Connection Lost dialog. The two SDK logs recorded their last in-run
+timestamps at 13.62 and 22.29 seconds. Both had zero entries between 109
+and 154 seconds. An early quiet period in the SDK logs therefore occurs
+in a healthy run as well as in the Wine reproduction. No recorded SDK
+error explains the dialog.
+
+The earlier Save As file comparison covered the AutoCAD program folder.
+The active licensing service and Identity Manager live in separate
+directories. Their file versions and hashes have yet to be matched for
+this Windows control and the latest Wine reproduction. Comparing the
+installed executables can be done offline with AutoCAD closed. Use the
+service executable path from the native SCM registration and the
+`Current` paths reported by the Wine reproduction.
