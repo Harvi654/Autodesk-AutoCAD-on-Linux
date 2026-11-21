@@ -1175,3 +1175,19 @@ uses for junction recovery. It requires an existing SCM entry that points
 to `Current` or the verified version path. It records `manual_test` in the
 manifest. The resulting run measures the manually selected service in
 Wine. Completion of the original vendor update remains unverified.
+
+The manual `17.0.0.16519` selection matched both Windows executable
+hashes. SCM started the selected service and it remained `RUNNING` when
+the dialog appeared and at the end of capture. The same AutoCAD dialog
+stack appeared about 137 seconds after the first service startup trace.
+The selected service log timeouts, disconnection and error markers came
+after the terminal marker. This run used the manually selected package
+and leaves the trigger of the alert unresolved.
+
+The next trace moves to the AutoCAD client's side of the local socket.
+Use the same test copy and enable the optional Winsock relay in winum's
+SCM trace. Compare connect, reads, writes and close results on sockets
+associated with the service listener. The dialog entry supplies the
+reference time. This can distinguish a client-visible transport event
+from a run where the tracked socket continued to carry data. The result
+does not identify the meaning of the licensing messages on that socket.
