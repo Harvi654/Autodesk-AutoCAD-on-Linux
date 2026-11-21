@@ -1,5 +1,14 @@
 # AutoCAD 2027 - status (experimental)
 
+**2026-11-21: desktop `SAVEAS` passes on the x64 UCRT candidate.** On
+the full winum 11.22-1 test series with the MSXML3 profile fix and .NET
+10.0.15, the paired baseline returned 16 from `__CxxQueryExceptionSize`
+and failed fast. The candidate returned 32, completed the save, and
+exited normally. Shell32 autocomplete v2 separately passed typing and
+cancellation in the file dialog. The combined desktop Open, Save As,
+Save, and reopen test is ready. See the
+[current experiment record](autocad-experiment-2026-11.md#2026-11-21-save-as-and-the-file-dialog).
+
 **2026-11-17: installs and starts with the Inventor project's installer
 v0.4.0 and winum-11.22-1 on the desktop PC** - ACAD Private lands in the
 right folder now, so `fix-acadprivate.sh` is not needed for a new install.

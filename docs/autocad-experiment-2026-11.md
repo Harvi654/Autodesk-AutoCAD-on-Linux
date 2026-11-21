@@ -712,3 +712,88 @@ in the `.7z`), 3.2 GB, AutoCAD 26.0.60.0.
 - The autocomplete MEASURE program (winum, offline VM).
 - `Profile.aws`: the long line (`awk 'length($0)>10000'`) of the 11 MB file
   kept aside.
+
+## 2026-11-21: Save As and the file dialog
+
+The AutoCAD 2027 x64 desktop Save As failure was reproduced on a local
+one-line drawing with `FILEDIA=0`. While typing a filename with
+`FILEDIA=1`, the dialog could also stop processing input. The tests
+below cover each symptom and preserve the earlier findings in this log.
+[Detailed winum investigation](https://github.com/Harvi654/winum/blob/54011be/docs/wine-repro/shell32-autocomplete-timing/README.md)
+
+### Desktop Save As
+
+- The later load-address comparison placed the fail-fast in
+  `coreclr.dll+0x14922d` on .NET 10.0.0 and `coreclr.dll+0x1855fd` on
+  .NET 10.0.15. A comparison against the Windows installation found
+  identical hashes for all 1,216 inventoried files in the AutoCAD
+  program folder. Matching the Windows .NET runtime version still
+  reproduced the failure. Disabling WPF hardware acceleration and
+  starting in safe mode also reproduced desktop Open on the tested DWGs.
+- The baseline wrote a file before the fail-fast. Core Console reopened
+  staged DWGs and completed its own Save As after adding a line.
+  ObjectDBX opened and saved the test drawing from inside desktop AutoCAD.
+  Core Console reopened the ObjectDBX output and found both lines. The
+  ObjectDBX trial also reported `0xc0000005` and AutoCAD could be closed
+  normally. A normal desktop document went through another save path.
+- Native Windows and Wine both reported `System.NotImplementedException`
+  (`0x80004001`) in the `Acmgd` code during `SAVEAS` on .NET 10.0.15.
+  Windows completed the command. Wine reported `0xc0000409` on the
+  exception thread. The Windows capture also saw `saved.cloudinfo`
+  absent and proceeded to finish the save.
+- Wine's relay showed `ucrtbase.__CxxQueryExceptionSize` returning 16
+  during saving on the failing thread. The C++ exception registration
+  helpers ran on that thread. The Windows 10 x64 size probe returned 32
+  from both `ucrtbase.dll` and `vcruntime140.dll`. Wine uses a frame
+  record of four pointers for registration, occupying 32 bytes on x64.
+  The x64 candidate returns the size of that record.
+
+| AutoCAD 2027 x64, local DWG and `FILEDIA=0` | Size during save | Command outcome |
+| --- | --- | --- |
+| Baseline, full 11.22 series plus the MSXML3 profile patch | 16 bytes | Wrote an `AC1032` DWG, then `0xc0000409` before command completion |
+| Same reference with the x64 UCRT candidate | 32 bytes | `save_target_complete` and `:vlr-commandEnded`, launcher exit 0 |
+
+The matched UCRT DLLs were built from `aeb7a59` with the same toolchain.
+Both runs loaded .NET 10.0.15. This confirms the original desktop Save As
+failure and its correction in the tested configuration.
+[DLL build](https://github.com/Harvi654/winum/actions/runs/44835953469) · [A/B result](https://github.com/Harvi654/winum/commit/d108da9)
+
+### Why Wine returned 16
+
+Wine added the x64 query in 2012 with `sizeof(cxx_exception_type)`.
+On x64 that is the size of the descriptor containing four 32-bit
+fields. In 2016 the registration helper gained its separate frame
+record. A 2024 refactor moved the existing size expression into shared
+code. The public history gives no compatibility reason for keeping 16
+for the x64 UCRT contract. The measured Windows result and the paired
+AutoCAD test support treating it as an inherited mismatch.
+[2012 x64 implementation](https://github.com/wine-mirror/wine/commit/881374ee962bd73ba2df71b678983baa0a88610d) · [2016 registration](https://github.com/wine-mirror/wine/commit/11ccffea08f993aaf94aa1b2a36dd3594e5a9d43) · [2024 refactor](https://github.com/wine-mirror/wine/commit/e5e52a9a9fbc1c552613a8144a608d83489b67bf)
+
+### Filename editing and profile
+
+- Shell32 autocomplete v2 moves enumeration into small timer batches.
+  In the paired AutoCAD typing test the baseline froze, while v2 let
+  the maintainer type, cancel, and keep drawing. Windows measured the
+  provider on another STA. V2 keeps it on the edit STA to preserve COM
+  ownership. That deviation is recorded in winum.
+  [Autocomplete evidence and known deviation](https://github.com/Harvi654/winum/blob/54011be/docs/patches/shell32-autocomplete-responsive.md)
+- The MSXML3 same-node fix from winum PR #4 was tested on a copy of the
+  freshly installed AutoCAD prefix. `Profile.aws` grew from 25,501 to
+  49,311 bytes on the first start, then stayed at 49,311 bytes across
+  the next two starts. The resulting XML was valid and contained one
+  `acapdata` element. The already affected prefix remained a separate
+  case. The later AutoCAD test runtime retained this profile fix.
+  [MSXML3 PR #4](https://github.com/Harvi654/winum/pull/4)
+
+### Resume the combined test
+
+The latest winum 11.22-1 series has 66 patches. The test copy adds the
+MSXML3 profile fix, the measured UCRT change and the tested Shell32 v2
+DLLs. Use `prepare-autocad-combined-dialog.sh` from winum on the
+successful CRT work directory and the Shell32 v2 artifact. The script
+stages a copy on NVMe and records the components in `COMBINED-BUILDINFO`.
+Launch `candidate open-1` with the prepared prefix. With `FILEDIA=1`,
+open a copy of the earlier one-line drawing, type a fresh name in the
+Save As dialog, add a second line and use `QSAVE`. Close and reopen the
+DWG in the desktop dialog and verify both lines are present.
+[Combined setup](https://github.com/Harvi654/winum/commit/54011be) · [Shell32 v2 artifact](https://github.com/Harvi654/winum/actions/runs/44562084665)

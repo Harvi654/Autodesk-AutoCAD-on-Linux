@@ -5,14 +5,16 @@ Experimental: Autodesk AutoCAD 2027 under Wine
 Autodesk download into its own Wine prefix. Not affiliated with or endorsed
 by Autodesk. No Autodesk files are part of this repository.
 
-## Status (2026-11-13)
+## Status (2026-11-21)
 
 | | |
 |---|---|
 | Install from the downloaded image | works (Inventor project's installer, `--app acad.en-US`) |
 | Licensing, sign-in | works after a manual fix (installer bug, see below) |
 | Start, new drawing, drawing | works (tested on Intel HD 4000 with wined3d - slow) |
-| Save / open DWG | **file dialog freezes** (Wine's autocomplete loop, see docs); saving itself not tested yet |
+| Desktop `SAVEAS` with `FILEDIA=0` | passes on the x64 UCRT candidate in a controlled comparison |
+| Filename editing with `FILEDIA=1` | passes with Shell32 autocomplete v2 in the typing and Cancel test |
+| Combined `OPEN` / `SAVEAS` / `QSAVE` / reopen | test setup ready |
 
 Details and the steps to reproduce:
 [docs/autocad-2027-status.md](docs/autocad-2027-status.md) and
