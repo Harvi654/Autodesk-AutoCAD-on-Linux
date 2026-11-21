@@ -1,5 +1,10 @@
 # AutoCAD 2027 - status (experimental)
 
+**2026-11-21 — The licensing connection alert persists.** AutoCAD
+reported Connection Lost about two minutes and twenty seconds into the
+test with Access and ODIS held aside. The registered licensing service
+was running when the alert appeared. [Comparison and next measurement](autocad-experiment-2026-11.md#2026-11-21-access-and-odis-in-the-test-prefix)
+
 **2026-11-21: desktop `SAVEAS` passes on the x64 UCRT candidate.** On
 the full winum 11.22-1 test series with the MSXML3 profile fix and .NET
 10.0.15, the paired baseline returned 16 from `__CxxQueryExceptionSize`

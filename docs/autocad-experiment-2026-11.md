@@ -900,7 +900,23 @@ observer with the printed path. Use the same wine build and confirm
 appears within five minutes and whether the observer still sees an Access
 or ODIS process. An observed updater process means the comparison needs
 another look at its registered path. The script was checked with a
-synthetic prefix. The AutoCAD comparison is pending.
+synthetic prefix before the AutoCAD run.
+
+In the AutoCAD run with `AdODIS` held aside, the marker came about 143
+seconds after the launcher announced the AutoCAD log. The earlier run
+with Access showed the alert after about 140 seconds. None of the known
+Access, ODIS or Genuine Service executables appeared in 195 process
+samples taken at one-second intervals. The licensing process and
+Identity Manager remained present through the marker. The SCM reported
+AdskLicensingService `RUNNING` at the marker and at the capture cutoff.
+
+The timeout and disconnection entries selected from the service log
+occurred about 44 seconds after the marker. The selected WinSock
+cancellations occurred earlier in startup. The available records leave
+the trigger of the alert unknown. The alert can occur with the updater
+process absent and the registered licensing service running. Next,
+capture the caller at entry to the dialog in a clone of this test prefix.
+[Diagnostic build](https://github.com/Harvi654/winum/actions/runs/44919240519)
 
 Genuine Service is Autodesk's authenticity check. Inventor's separate
 Genuine Service installation test stopped at the `killBeacon` action,
