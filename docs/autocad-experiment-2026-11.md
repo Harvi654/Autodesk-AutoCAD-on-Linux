@@ -1130,3 +1130,13 @@ the SCM-registered path. The normal SCM/dialog trace then measures the
 result. The preparation checks were exercised on a synthetic prefix,
 including an installer error and a stale SCM path. The real upgrade and
 AutoCAD run are pending.
+
+The installer displayed "Installation completed" and remained open. The
+user stopped Wine for that copy. The original preparation waits for the
+installer's exit, so this attempt produced no AutoCAD result. Use
+`--resume SOURCE_TEST_DIRECTORY LICENSING_TEST_COPY` to verify the saved
+archive and reuse the copy. Resume checks the executable hashes and the
+SCM path. If SCM uses the `Current` alias and the link is stale, resume
+requires the installer to have recorded the new package in `version.ini`
+before repairing the link. The simulated tests covered an interrupted
+install, an incomplete version selection and a stale SCM registration.

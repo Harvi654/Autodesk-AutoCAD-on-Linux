@@ -8,7 +8,13 @@ die() {
     exit 1
 }
 
-[[ $# == 1 ]] || die 'Usage: prepare-licensing-version-test.sh MATCHED_IDENTITY_TEST_DIRECTORY'
+resume=0
+if [[ ${1:-} == --resume ]]; then
+    resume=1
+    shift
+fi
+(( $# == 1 + resume )) ||
+    die 'Usage: prepare-licensing-version-test.sh MATCHED_IDENTITY_TEST_DIRECTORY, or --resume SOURCE_TEST_DIRECTORY LICENSING_TEST_COPY'
 source_work=$(realpath -e -- "$1")
 source_prefix="$source_work/candidate-prefix"
 runtime=$(realpath -e -- "$source_work/wine")
@@ -32,39 +38,55 @@ test "$(realpath -e -- "$source_prefix/$licensing/Current")" = "$source_prefix/$
 printf '%s  %s\n' "$vm_identity_sha" "$source_prefix/$identity" | sha256sum -c --status - ||
     die 'The source copy does not contain the matched Identity Manager executable.'
 test ! -e "$source_prefix/$odis"
-if ! WINEPREFIX="$source_prefix" timeout 10s "$runtime/bin/wineserver" -w; then
-    die 'Close the source AutoCAD run before copying the prefix.'
+if (( resume )); then
+    work=$(realpath -e -- "$2") || die 'The licensing test copy could not be found.'
+    [[ ${work%/*} == "${source_work%/*}" && ${work##*/} == .acad-licensing-17.0.0.* ]] ||
+        die 'Resume requires a licensing test copy beside the source.'
+    test -f "$work/install-licensing.log" || die 'The installer launch log is missing from the copy.'
+    test "$(realpath -e -- "$work/wine")" = "$runtime" || die 'The test copy uses a different Wine runtime.'
+else
+    if ! WINEPREFIX="$source_prefix" timeout 10s "$runtime/bin/wineserver" -w; then
+        die 'Close the source AutoCAD run before copying the prefix.'
+    fi
+    work=$(mktemp -d "$(dirname -- "$source_work")/.acad-licensing-17.0.0.XXXXXXXX")
 fi
 
-work=$(mktemp -d "$(dirname -- "$source_work")/.acad-licensing-17.0.0.XXXXXXXX")
 printf 'Test directory: %s\n' "$work"
 archive="$work/$archive_name"
-curl -fLsS --retry 2 --max-time 180 \
-    "https://damassets.autodesk.net/content/dam/autodesk/www/files/$archive_name" -o "$archive"
+if (( ! resume )); then
+    curl -fLsS --retry 2 --max-time 180 \
+        "https://damassets.autodesk.net/content/dam/autodesk/www/files/$archive_name" -o "$archive"
+fi
 printf '%s  %s\n' "$archive_sha" "$archive" | sha256sum -c -
 
 export WINEPREFIX="$work/candidate-prefix" WINELOADER="$runtime/bin/wine" WINESERVER="$runtime/bin/wineserver"
 export WINEDEBUG=-all,err+all
-cp -aT --reflink=auto -- "$source_prefix" "$WINEPREFIX"
-ln -s -- "$runtime" "$work/wine"
-test "$(realpath -e -- "$WINEPREFIX/dosdevices/c:")" = "$WINEPREFIX/drive_c"
-test "$(realpath -e -- "$WINEPREFIX/$licensing/Current")" = "$WINEPREFIX/$licensing/16.0.3.14414"
-[[ $(realpath -e -- "$WINEPREFIX/$identity") == "$WINEPREFIX/"* ]]
-stage=$(mktemp -d "$WINEPREFIX/drive_c/winum-licensing.XXXXXXXX")
-unzip -p "$archive" AdskLicensing-installer.exe > "$stage/AdskLicensing-installer.exe"
-test -s "$stage/AdskLicensing-installer.exe"
-printf 'Complete the Autodesk Licensing Service installation in its window.\n'
-install_rc=0
-(
-    cd "$stage" &&
-    "$WINELOADER" "C:\\${stage##*/}\\AdskLicensing-installer.exe"
-) > "$work/install-licensing.log" 2>&1 || install_rc=$?
-printf 'licensing_installer_exit=%s\n' "$install_rc"
-if (( install_rc != 0 )); then
-    shopt -s nullglob
-    logs=("$work/install-licensing.log" "$WINEPREFIX"/drive_c/users/*/AppData/Local/Temp/AdskLicensing-install.log)
-    { grep -ahoE 'LIC-INST-ERROR-[0-9]+|error code 1053' "${logs[@]}" || true; } | sort -u
-    die "The Autodesk installer did not complete. Installer output: $work/install-licensing.log"
+if (( ! resume )); then
+    cp -aT --reflink=auto -- "$source_prefix" "$WINEPREFIX"
+    ln -s -- "$runtime" "$work/wine"
+fi
+test "$(realpath -e -- "$WINEPREFIX")" = "$WINEPREFIX" || die 'The candidate prefix resolves outside the test copy.'
+test "$(realpath -e -- "$WINEPREFIX/dosdevices/c:")" = "$WINEPREFIX/drive_c" ||
+    die 'The test C: drive does not resolve inside the candidate prefix.'
+if (( ! resume )); then
+    test "$(realpath -e -- "$WINEPREFIX/$licensing/Current")" = "$WINEPREFIX/$licensing/16.0.3.14414"
+    [[ $(realpath -e -- "$WINEPREFIX/$identity") == "$WINEPREFIX/"* ]]
+    stage=$(mktemp -d "$WINEPREFIX/drive_c/winum-licensing.XXXXXXXX")
+    unzip -p "$archive" AdskLicensing-installer.exe > "$stage/AdskLicensing-installer.exe"
+    test -s "$stage/AdskLicensing-installer.exe"
+    printf 'Complete the Autodesk Licensing Service installation in its window.\n'
+    install_rc=0
+    (
+        cd "$stage" &&
+        "$WINELOADER" "C:\\${stage##*/}\\AdskLicensing-installer.exe"
+    ) > "$work/install-licensing.log" 2>&1 || install_rc=$?
+    printf 'licensing_installer_exit=%s\n' "$install_rc"
+    if (( install_rc != 0 )); then
+        shopt -s nullglob
+        logs=("$work/install-licensing.log" "$WINEPREFIX"/drive_c/users/*/AppData/Local/Temp/AdskLicensing-install.log)
+        { grep -ahoE 'LIC-INST-ERROR-[0-9]+|error code 1053' "${logs[@]}" || true; } | sort -u
+        die "The Autodesk installer did not complete. Installer output: $work/install-licensing.log"
+    fi
 fi
 
 base="$WINEPREFIX/$licensing"
@@ -75,15 +97,9 @@ printf '%s  %s\n' "$vm_service_sha" "$service" | sha256sum -c - || die 'The inst
 printf '%s  %s\n' "$vm_identity_sha" "$WINEPREFIX/$identity" | sha256sum -c - || die 'Identity Manager changed during installation.'
 test ! -e "$WINEPREFIX/$odis" || die 'AdODIS appeared during installation.'
 
-if [[ $(realpath -e -- "$base/Current" 2>/dev/null) != "$base/$version" ]]; then
-    if [[ -e "$base/Current" || -L "$base/Current" ]]; then
-        mv -T -- "$base/Current" "$work/licensing-current.previous"
-    fi
-    ln -s -- "$version" "$base/Current"
-fi
 timeout 30s "$WINELOADER" reg query 'HKLM\SYSTEM\CurrentControlSet\Services\AdskLicensingService' /v ImagePath \
     > "$work/scm-image-path.txt" 2>&1 || die 'Could not read the SCM-registered service path.'
-python3 - "$work/scm-image-path.txt" "$version" <<'PY'
+selection=$(python3 - "$work/scm-image-path.txt" "$version" <<'PY'
 from pathlib import Path
 import re
 import sys
@@ -95,14 +111,32 @@ if not match:
 image = re.match(r'^"?(.+?\.exe)"?(?:\s|$)', match[1], re.I)
 base = r"C:\Program Files (x86)\Common Files\Autodesk Shared\AdskLicensing"
 suffix = r"\AdskLicensingService\AdskLicensingService.exe"
-expected = {f"{base}\\{version}{suffix}".casefold() for version in ("Current", sys.argv[2])}
+expected = {f"{base}\\{version}{suffix}".casefold(): version for version in ("Current", sys.argv[2])}
 if not image:
     sys.exit("The SCM service executable path could not be parsed.")
 path = image[1].casefold().removeprefix("\\??\\")
 path = path.replace("%programfiles(x86)%", r"c:\program files (x86)").replace("%systemdrive%", "c:")
 if path not in expected:
     sys.exit("SCM still selects a different executable. See scm-image-path.txt locally.")
+print(expected[path])
 PY
+)
+
+if [[ $(realpath -e -- "$base/Current" 2>/dev/null) != "$base/$version" ]]; then
+    if (( resume )) && [[ $selection == Current ]]; then
+        if [[ ! -r "$base/version.ini" ]] ||
+            ! tr -d '\r' < "$base/version.ini" | grep -Fx "version=$version" >/dev/null; then
+            die 'The installer has not selected the new package in Current or version.ini yet.'
+        fi
+    fi
+    if [[ -e "$base/Current" || -L "$base/Current" ]]; then
+        [[ ! -e "$work/licensing-current.previous" && ! -L "$work/licensing-current.previous" ]] ||
+            die 'The previous licensing Current path already has a backup.'
+        mv -T -- "$base/Current" "$work/licensing-current.previous"
+    fi
+    ln -s -- "$version" "$base/Current"
+fi
+test "$(realpath -e -- "$base/Current/AdskLicensingService/AdskLicensingService.exe")" = "$service"
 
 {
     cat "$source_work/COMBINED-BUILDINFO"
