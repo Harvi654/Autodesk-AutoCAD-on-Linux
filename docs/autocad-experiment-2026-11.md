@@ -758,6 +758,17 @@ Both runs loaded .NET 10.0.15. This confirms the original desktop Save As
 failure and its correction in the tested configuration.
 [DLL build](https://github.com/Harvi654/winum/actions/runs/44835953469) · [A/B result](https://github.com/Harvi654/winum/commit/d108da9)
 
+### Earlier comparisons and what they established
+
+| Comparison | Result |
+| --- | --- |
+| Desktop Open with DWG 2004 and 2018 controls | Both reproduced the fail-fast. ActiveX `Documents.Open` reproduced it without the file dialog. |
+| ObjectDBX, Core Console, and Inventor 2027 | ObjectDBX and Core Console could read the test DWG and write a file with an added line. Inventor exported an `AC1032` DWG and closed normally. The desktop AutoCAD document workflow remained the failing case. |
+| Existing registry data | The Windows trace and Wine prefix comparison had one Autodesk-specific difference, Drawing Recovery `LoggedFileCount`. Wine read this value before `SAVEAS` and did not read it during the failing save window. |
+| File rename and shell history | The filtered relay showed three successful `FileRenameInformation` returns. The failure persisted with recent-file handling disabled, which also removed the observed ShellLink `IPersistFile::SaveCompleted` call from the trial. |
+| Wine COM DLL comparisons | Changing the built-in `combase` or `oleaut32` variant separately did not change the failure. The limited COM relay found no matching COM events between the rename request and fail-fast. The Windows DLL substitution trials stopped during startup and gave no Open or Save As result. |
+| .NET exception capture | EventPipe summaries were partial. The AutoCAD observer, with its self-test passing, captured `System.NotImplementedException` in `AcShareFileData` on the fault thread. The Windows run demonstrated that this exception could occur during a successful save. |
+
 ### Why Wine returned 16
 
 Wine added the x64 query in 2012 with `sizeof(cxx_exception_type)`.
@@ -768,6 +779,13 @@ code. The public history gives no compatibility reason for keeping 16
 for the x64 UCRT contract. The measured Windows result and the paired
 AutoCAD test support treating it as an inherited mismatch.
 [2012 x64 implementation](https://github.com/wine-mirror/wine/commit/881374ee962bd73ba2df71b678983baa0a88610d) · [2016 registration](https://github.com/wine-mirror/wine/commit/11ccffea08f993aaf94aa1b2a36dd3594e5a9d43) · [2024 refactor](https://github.com/wine-mirror/wine/commit/e5e52a9a9fbc1c552613a8144a608d83489b67bf)
+
+Independent review confirmed the x86-64 UCRT scope. Candidate v2
+explicitly excludes ARM64EC and retains the tested x64 behavior. The
+new UCRT test asserts the native Windows x64 result of 32. The Windows
+MEASURE bundle runs in both architectures so the i686 contract can be
+recorded before promotion.
+[Winum candidate and test instructions](https://github.com/Harvi654/winum/tree/ca81d7d/patches/candidates/ucrtbase-cxx-exception-size) · [Build and tests](https://github.com/Harvi654/winum/actions/runs/44905557665)
 
 ### Filename editing and profile
 
