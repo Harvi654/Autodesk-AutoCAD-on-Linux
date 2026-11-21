@@ -862,3 +862,20 @@ starts the same candidate with the VM session closed and captures only
 the licensing service's Wine signals around the alert. The report
 includes the SCM state, method names and numeric status codes.
 [Service diagnostic script](https://github.com/Harvi654/winum/blob/ec0bc6e/scripts/trace-autocad-licensing-service.sh)
+
+The service trace found RUNNING both at the dialog and after the capture.
+The selected WinSock status 0xc0000120 is STATUS_CANCELLED. No selected
+error after the marker or service log entry around it identified the
+cause. The next diagnostic captures the actual caller at the entry to
+the task dialog, before it enters the modal loop. The diagnostic passed
+a simulated dialog test in Actions. [Build](https://github.com/Harvi654/winum/actions/runs/44919240519)
+
+The launcher explicitly starts Identity Manager, the licensing server,
+and acad.exe. In the SCM experiment, sc start replaces the direct
+licensing-server launch. The separate Access process was installed by
+the AutoCAD plan and was observed starting with the prefix. The older
+Windows startup capture saw Genuine Service invoke the licensing
+helper's list command. That startup evidence leaves its role at the
+delayed dialog open. The component observer records configured service
+startup and observed process changes in the same run as the dialog
+entry trace. [Observer](https://github.com/Harvi654/winum/blob/d1ffac6/scripts/observe-autocad-components.py)
