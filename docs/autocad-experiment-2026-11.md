@@ -879,3 +879,31 @@ helper's list command. That startup evidence leaves its role at the
 delayed dialog open. The component observer records configured service
 startup and observed process changes in the same run as the dialog
 entry trace. [Observer](https://github.com/Harvi654/winum/blob/d1ffac6/scripts/observe-autocad-components.py)
+
+## 2026-11-21: Access and ODIS in the test prefix
+
+Access offers product updates. ODIS is Autodesk's installation engine.
+The shared installer reads ODIS image manifests and can apply downloaded
+Autodesk packages directly. AutoCAD 2027 used different dependency
+names for the two packages. The installer candidate matches the exact
+`AdAccess-installer.exe` and `AdODIS-installer.exe` filenames so the
+default plan skips both. Existing prefixes retain installed packages.
+The original 2026-11-13 InstallBuilder result is recorded above.
+[Installer candidate](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/tree/autocad-no-access-odis)
+
+For a comparison, close AutoCAD and let the SCM trace launcher finish.
+Run `scripts/prepare-no-access-odis-test.sh SCM_TEST_DIRECTORY` to copy
+the prefix beside the original and hold its `AdODIS` program directory
+outside the copy's `drive_c`. Run the same service trace and component
+observer with the printed path. Use the same wine build and confirm
+`AdskLicensingService` reaches `RUNNING`. Record whether the dialog
+appears within five minutes and whether the observer still sees an Access
+or ODIS process. An observed updater process means the comparison needs
+another look at its registered path. The script was checked with a
+synthetic prefix. The AutoCAD comparison is pending.
+
+Genuine Service is Autodesk's authenticity check. Inventor's separate
+Genuine Service installation test stopped at the `killBeacon` action,
+which loads Windows PowerShell on Windows. Its role in AutoCAD's alert
+remains open. The component observer can show whether it is configured
+and running on the test prefix. [Inventor installation measurements](https://github.com/Harvi654/Autodesk-Inventor-for-Linux/blob/18a9981/docs/installer-completeness-review.md#on-purpose-decide-or-document)

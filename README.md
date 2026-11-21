@@ -65,7 +65,7 @@ the first notes are kept in `docs/archive/`.
 
 - Expand `%ACAD_INSTALL_PATH%` and pass it as `INSTALLDIR` for the "ACAD
   Private" package (the actual licensing fix).
-- ODIS/Access steps were planned but not executed; InstallBuilder
-  installers (`AdODIS-installer.exe`, `AdAccess-installer.exe`) must run
-  from `C:\`, not from the image drive. Not needed for licensing.
 - `AcNGEN.exe`'s `%ACAD_INSTALL_PATH%` argument is not expanded either.
+
+Autodesk Access offers product updates and ODIS runs Autodesk's installer.
+See the [install planner candidate and comparison for older test prefixes](docs/autocad-experiment-2026-11.md#2026-11-21-access-and-odis-in-the-test-prefix).
