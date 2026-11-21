@@ -1095,4 +1095,20 @@ match the source, it saves the unusable or stale `Current` path and links
 `Current` to the verified version folder. The relative symlink follows
 the approach used by the prefix setup for Autodesk junctions. The resume
 path was checked with a simulated post-install failure and a hash
-mismatch. AutoCAD has yet to run with this candidate.
+mismatch.
+
+The real resume verified Identity Manager `1.19.2.0` against the Windows
+executable and confirmed that the active licensing package files matched
+the source prefix. Identity Manager reported ready after two seconds.
+AutoCAD reproduced Connection Lost with the same named stack frames.
+The service remained `RUNNING` at the dialog marker and at the end of
+the capture. The dialog entry followed the first service startup trace
+entry by about 139 seconds. Matching the Identity Manager executable
+alone did not fix the alert. The existing agent and its on-disk plug-in
+were retained for this comparison.
+
+Next, identify the Windows licensing package by resolving the version
+directory for the SCM-registered executable. Use the installer registry
+entry as supporting evidence if the executable path uses an unresolved
+`Current` junction. Record the executable file version separately from
+the package version before selecting a matching Autodesk installer.
