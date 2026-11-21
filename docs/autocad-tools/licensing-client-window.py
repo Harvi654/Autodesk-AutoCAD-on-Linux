@@ -19,7 +19,7 @@ STAGE = re.compile(r"\b(sending request|finished request|request\s+(?:received|f
                    r"connection lost|connection reset|already disconnecting|broken pipe|"
                    r"pipe not connected|operation aborted|end of file|read failed|write failed|"
                    r"refused|unavailable|expired|denied|failed|error)\b", re.I)
-SDK_SITE = re.compile(r"\b(AdlSdk[A-Za-z]{0,32}\.cpp:\d{1,5})\b")
+SDK_SITE = re.compile(r"\b((?:AdlSdk[A-Za-z]{0,32}|easywsclient)\.cpp:\d{1,5})\b", re.I)
 TIMEOUT_SETTING = re.compile(r"\b(?:with\s+\d+(?:\s*ms|\s*s)\s+timeout|timeout duration)\b", re.I)
 LOGIN_RESULT = re.compile(r'"(?:IsLoggedIn|IsLoginValid)"\s*:\s*(true|false)\b', re.I)
 DIALOG_TICK = re.compile(r"^\s*(\d+\.\d{3}):[0-9a-f]+:[0-9a-f]+:trace:taskdialog:"
@@ -97,17 +97,17 @@ def print_identity_history(events, reference):
               f"last_10s={len(near)} recent={last_near}")
 
 
-def summarize(kind, paths, marker, dialog, history_start=None):
+def summarize(kind, paths, marker, dialog, *, start=-90, end=8, identity_history=False):
     counts, events = Counter(), []
-    start, end = -90, 8
-    if history_start is not None:
-        start, end = history_start, dialog if dialog is not None else 0
     for path in paths:
         with path.open(encoding="utf-8", errors="replace") as stream:
             for line in stream:
                 stamp = STAMP.search(line[:100])
                 delta = event_offset(stamp, marker) if stamp else None
-                if delta is None or not start <= delta <= end:
+                if delta is None:
+                    continue
+                counts["timestamped"] += 1
+                if not start <= delta <= end:
                     continue
                 counts["in_window"] += 1
                 detail = line[stamp.end():]
@@ -126,7 +126,9 @@ def summarize(kind, paths, marker, dialog, history_start=None):
                                op[1].lower() if op else "-", ",".join(sorted(tags)) or "-",
                                site[1] if site else "-"))
     print(f"{kind} files={len(paths)} window_entries={counts['in_window']} matched={counts['matched']}")
-    if history_start is not None:
+    if kind == "sdk":
+        print(f"sdk_timestamped_entries={counts['timestamped']}")
+    if identity_history:
         print(f"history_reference={'dialog_estimate' if dialog is not None else 'enter_marker'}")
         print_identity_history(events, end)
         return
@@ -138,7 +140,9 @@ def summarize(kind, paths, marker, dialog, history_start=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("trace_directory", type=Path)
-    parser.add_argument("--identity-history", action="store_true", help="compare early and recent Identity Manager events")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--identity-history", action="store_true", help="compare early and recent Identity Manager events")
+    modes.add_argument("--sdk-trace", action="store_true", help="show recent events from SDK logs updated since launch")
     args = parser.parse_args()
     run = args.trace_directory.resolve(strict=True)
     marker = datetime.fromisoformat((run / "marker-time.txt").read_text().strip())
@@ -148,7 +152,7 @@ def main():
     if not drive.is_dir():
         parser.error("candidate-prefix/drive_c was not found beside the trace directory")
     log = acad_log(run, marker)
-    if args.identity_history and (log is None or log[1] > marker):
+    if (args.identity_history or args.sdk_trace) and (log is None or log[1] > marker):
         parser.error("the AutoCAD launch time could not be read from the trace directory")
     dialog = dialog_offset(log, marker)
     if dialog is None:
@@ -160,13 +164,19 @@ def main():
         "sdk": ("users/*/AppData/Local/Autodesk/Logs/AdlSdk*.log", "ProgramData/Autodesk/Adlm/AdlSdk*.log"),
         "service": ("ProgramData/Autodesk/AdskLicensingService/Log/AdskLicensingService*.log",),
     }
-    history_start = None
+    start, end = -90, 8
     if args.identity_history:
         groups = {"identity": groups["identity"]}
-        history_start = (log[1] - marker).total_seconds()
+        start, end = (log[1] - marker).total_seconds(), dialog if dialog is not None else 0
+    elif args.sdk_trace:
+        groups = {"sdk": groups["sdk"]}
+        start = (log[1] - marker).total_seconds()
+        end = dialog if dialog is not None else 0
     for kind, patterns in groups.items():
         paths = sorted({p.resolve() for pattern in patterns for p in drive.glob(pattern) if p.is_file()})
-        summarize(kind, paths, marker, dialog, history_start=history_start)
+        if args.sdk_trace:
+            paths = [path for path in paths if path.stat().st_mtime >= log[1].timestamp()]
+        summarize(kind, paths, marker, dialog, start=start, end=end, identity_history=args.identity_history)
 
 
 if __name__ == "__main__":

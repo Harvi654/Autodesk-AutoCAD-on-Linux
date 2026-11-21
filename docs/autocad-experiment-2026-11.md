@@ -973,3 +973,18 @@ option checks for earlier instances of the same events in this run. It
 counts distinct timestamps for the selected log messages from the AutoCAD
 launch and displays the final ten seconds relative to the estimated
 dialog entry. If that estimate is unavailable, the reference is Enter.
+
+The history found 14 earlier `end of file` timestamps. Four consecutive
+licensing agent heartbeats completed about 30 seconds apart. A disconnect
+was logged five seconds after each, including the last heartbeat. AutoCAD
+also completed subsequent sign-in checks after the earlier disconnects.
+This makes the observed Identity Manager disconnects a weak explanation
+for the dialog. The licensing SDK's own result around the alert remains
+unknown.
+
+Repeat one run with `ADLSDK_LOG_LEVEL=T` on the existing diagnostic copy.
+Use `licensing-client-window.py TRACE_DIRECTORY --sdk-trace` to summarize
+SDK log files updated since launch. The report counts parsed timestamps
+and includes allowlisted events up to the dialog estimate. If the estimate
+is unavailable, it ends at the terminal marker. The SDK setting was used
+in the earlier startup measurements in this record.
