@@ -1191,3 +1191,27 @@ associated with the service listener. The dialog entry supplies the
 reference time. This can distinguish a client-visible transport event
 from a run where the tracked socket continued to carry data. The result
 does not identify the meaning of the licensing messages on that socket.
+
+## 2026-11-21 client Winsock relay
+
+The run used the disposable prefix with the manually selected licensing
+package and the matching Identity Manager executable. The service was
+`RUNNING` when the dialog appeared and at the end of capture. The
+relay matched five client sockets to the service listener. Four closed
+112 to 120 seconds before the dialog.
+
+The remaining tracked socket completed a read 30.635 seconds before
+the dialog and a write 30.615 seconds before it. In the final 15
+seconds, 743 reads returned `STATUS_DEVICE_NOT_READY`, which Wine's
+Winsock exposes as `WSAEWOULDBLOCK`. The same socket completed a read
+14.367 seconds after the dialog and a write 14.388 seconds after it. The
+last reads on either side of the dialog were 45.002 seconds apart. The
+corresponding writes were 45.003 seconds apart. There was no observed
+close or end-of-stream on this socket around the dialog.
+
+The alert occurred while this transport was still usable. The relay
+measures successful byte transfers and socket status. The meaning of the
+data and the condition that led AutoCAD to open the dialog remain
+unknown. Read back the spacing between successful transfers from the
+saved relay before taking another capture. Earlier gaps on the same
+socket show whether the interval that straddled the alert was unusual.

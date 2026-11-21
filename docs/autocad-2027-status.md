@@ -2,8 +2,10 @@
 
 **2026-11-21 — The licensing connection alert persists.** AutoCAD
 reported Connection Lost about two minutes and twenty seconds into the
-test with Access and ODIS held aside. The registered licensing service
-was running when the alert appeared. [Comparison and next measurement](autocad-experiment-2026-11.md#2026-11-21-access-and-odis-in-the-test-prefix)
+test with Access and ODIS held aside. In a later run the registered
+service stayed running, and AutoCAD successfully read from and wrote to
+the tracked local service socket after the alert appeared.
+[Client relay results](autocad-experiment-2026-11.md#2026-11-21-client-winsock-relay)
 
 **2026-11-21: desktop `SAVEAS` passes on the x64 UCRT candidate.** On
 the full winum 11.22-1 test series with the MSXML3 profile fix and .NET
