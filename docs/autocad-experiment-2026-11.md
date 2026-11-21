@@ -959,3 +959,17 @@ time to that entry when the recording is from the current boot and the
 timestamp fits the run. The estimate assumes a stable realtime clock.
 This comparison can establish ordering and can be performed against the
 existing trace. Events close to the estimated entry may be ambiguous.
+
+The dialog entry was estimated at 3.28 seconds before Enter. Relative to
+that estimate, the successful `IsLoginValid` response preceded the dialog
+by 7.52 seconds. Identity Manager finished handling the licensing agent's
+heartbeat 6.67 seconds before the dialog. The two disconnects preceded
+it by 2.51 and 1.67 seconds. For each, Identity Manager recorded
+`end of file` at disconnection. Both disconnects came about five seconds
+after the preceding completed request by the corresponding client. An
+idle close is plausible. The reported lines leave the reason open and
+do not identify each connection. The local `--identity-history`
+option checks for earlier instances of the same events in this run. It
+counts distinct timestamps for the selected log messages from the AutoCAD
+launch and displays the final ten seconds relative to the estimated
+dialog entry. If that estimate is unavailable, the reference is Enter.

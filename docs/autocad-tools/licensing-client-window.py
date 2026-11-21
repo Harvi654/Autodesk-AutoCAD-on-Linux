@@ -26,13 +26,23 @@ DIALOG_TICK = re.compile(r"^\s*(\d+\.\d{3}):[0-9a-f]+:[0-9a-f]+:trace:taskdialog
                          r"trace_licensing_frame licensing_dialog caller=0\b", re.I)
 
 
-def dialog_offset(run, marker):
+def acad_log(run, marker):
     logs = sorted(run.glob("acad-*.log"))
-    if len(logs) != 1 or not hasattr(time, "CLOCK_BOOTTIME"):
+    if len(logs) != 1:
         return None
     try:
         start = datetime.strptime(logs[0].stem, "acad-%Y%m%d-%H%M%S").replace(tzinfo=marker.tzinfo)
-        with logs[0].open(encoding="utf-8", errors="replace") as stream:
+    except ValueError:
+        return None
+    return logs[0], start
+
+
+def dialog_offset(log, marker):
+    if log is None or not hasattr(time, "CLOCK_BOOTTIME"):
+        return None
+    path, start = log
+    try:
+        with path.open(encoding="utf-8", errors="replace") as stream:
             ticks = {float(match[1]) for line in stream if (match := DIALOG_TICK.match(line))}
         before = time.time()
         elapsed = time.clock_gettime(time.CLOCK_BOOTTIME)
@@ -68,14 +78,36 @@ def event_offset(match, marker):
         return None
 
 
-def summarize(kind, paths, marker, dialog):
+def print_identity_history(events, reference):
+    groups = {
+        "acad_login_valid_true": ("acad", "isloginvalid", "result_true"),
+        "agent_heartbeat_finished": ("adsklicensingagent", "heartbeat", "finished_request"),
+        "acad_disconnecting": ("acad", "-", "disconnecting"),
+        "agent_disconnecting": ("adsklicensingagent", "-", "disconnecting"),
+        "identity_end_of_file": ("adskidentitymanager", "-", "end_of_file"),
+    }
+    for name, (process, operation, tag) in groups.items():
+        offsets = sorted({delta - reference for delta, proc, op, tags, _ in events
+                          if proc == process and op == operation and tag in tags.split(",")})
+        earlier = [delta for delta in offsets if delta < -10]
+        near = [delta for delta in offsets if delta >= -10]
+        last_earlier = ",".join(f"{delta:+.2f}s" for delta in earlier[-4:]) or "-"
+        last_near = ",".join(f"{delta:+.2f}s" for delta in near[-4:]) or "-"
+        print(f"event={name} earlier={len(earlier)} last_earlier={last_earlier} "
+              f"last_10s={len(near)} recent={last_near}")
+
+
+def summarize(kind, paths, marker, dialog, history_start=None):
     counts, events = Counter(), []
+    start, end = -90, 8
+    if history_start is not None:
+        start, end = history_start, dialog if dialog is not None else 0
     for path in paths:
         with path.open(encoding="utf-8", errors="replace") as stream:
             for line in stream:
                 stamp = STAMP.search(line[:100])
                 delta = event_offset(stamp, marker) if stamp else None
-                if delta is None or not -90 <= delta <= 8:
+                if delta is None or not start <= delta <= end:
                     continue
                 counts["in_window"] += 1
                 detail = line[stamp.end():]
@@ -94,6 +126,10 @@ def summarize(kind, paths, marker, dialog):
                                op[1].lower() if op else "-", ",".join(sorted(tags)) or "-",
                                site[1] if site else "-"))
     print(f"{kind} files={len(paths)} window_entries={counts['in_window']} matched={counts['matched']}")
+    if history_start is not None:
+        print(f"history_reference={'dialog_estimate' if dialog is not None else 'enter_marker'}")
+        print_identity_history(events, end)
+        return
     for delta, proc, op, tags, site in sorted(set(events))[-18:]:
         timing = f" dialog={delta - dialog:+.2f}s" if dialog is not None else ""
         print(f"  {delta:+7.2f}s process={proc} operation={op} markers={tags} site={site}{timing}")
@@ -102,14 +138,19 @@ def summarize(kind, paths, marker, dialog):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("trace_directory", type=Path)
-    run = parser.parse_args().trace_directory.resolve(strict=True)
+    parser.add_argument("--identity-history", action="store_true", help="compare early and recent Identity Manager events")
+    args = parser.parse_args()
+    run = args.trace_directory.resolve(strict=True)
     marker = datetime.fromisoformat((run / "marker-time.txt").read_text().strip())
     if marker.tzinfo is None:
         parser.error("trace marker requires a time-zone offset")
     drive = run.parent / "candidate-prefix/drive_c"
     if not drive.is_dir():
         parser.error("candidate-prefix/drive_c was not found beside the trace directory")
-    dialog = dialog_offset(run, marker)
+    log = acad_log(run, marker)
+    if args.identity_history and (log is None or log[1] > marker):
+        parser.error("the AutoCAD launch time could not be read from the trace directory")
+    dialog = dialog_offset(log, marker)
     if dialog is None:
         print("dialog_before_enter=unavailable")
     else:
@@ -119,9 +160,13 @@ def main():
         "sdk": ("users/*/AppData/Local/Autodesk/Logs/AdlSdk*.log", "ProgramData/Autodesk/Adlm/AdlSdk*.log"),
         "service": ("ProgramData/Autodesk/AdskLicensingService/Log/AdskLicensingService*.log",),
     }
+    history_start = None
+    if args.identity_history:
+        groups = {"identity": groups["identity"]}
+        history_start = (log[1] - marker).total_seconds()
     for kind, patterns in groups.items():
         paths = sorted({p.resolve() for pattern in patterns for p in drive.glob(pattern) if p.is_file()})
-        summarize(kind, paths, marker, dialog)
+        summarize(kind, paths, marker, dialog, history_start=history_start)
 
 
 if __name__ == "__main__":
