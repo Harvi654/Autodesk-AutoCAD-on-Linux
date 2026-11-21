@@ -945,3 +945,17 @@ reports allowlisted event names, relative times and counts near the
 terminal marker. For timestamps without a time zone it uses the closer
 of the marker's local offset and UTC. Empty output counts can reflect
 missing files, sparse logging or unrecognized timestamps.
+
+The client summary recorded an AutoCAD `IsLoginValid` response of true
+10.79 seconds before Enter. Identity Manager handled a licensing agent
+`HeartBeat` around 9.95 seconds before Enter. The log records request
+completion for that heartbeat. Disconnect messages for AutoCAD and the
+licensing agent followed 5.79 and 4.95 seconds before Enter, respectively.
+The original report measures these intervals against the user's marker.
+
+The extended summary estimates the dialog's entry time from the Wine
+debug tick and the Linux boot clock. It reports each event's relative
+time to that entry when the recording is from the current boot and the
+timestamp fits the run. The estimate assumes a stable realtime clock.
+This comparison can establish ordering and can be performed against the
+existing trace. Events close to the estimated entry may be ambiguous.

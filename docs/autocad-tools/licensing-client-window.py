@@ -6,6 +6,7 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import re
+import time
 
 
 STAMP = re.compile(r"(?:(\d{4}-\d\d-\d\d)[T ])?(\d\d:\d\d:\d\d(?:[.,]\d+)?)"
@@ -15,15 +16,43 @@ OPERATION = re.compile(r"\b(IsLoggedIn|IsLoginValid|HeartBeat|GetServer|GetLicen
                        r"CheckIn|CheckOut|LicenseWorkflowData)\b", re.I)
 STAGE = re.compile(r"\b(sending request|finished request|request\s+(?:received|finished)|succeeded|"
                    r"timed? out|timeout|deadline exceeded|disconnect(?:ed|ion|ing)?|"
-                   r"connection lost|refused|unavailable|expired|denied|failed|error)\b", re.I)
+                   r"connection lost|connection reset|already disconnecting|broken pipe|"
+                   r"pipe not connected|operation aborted|end of file|read failed|write failed|"
+                   r"refused|unavailable|expired|denied|failed|error)\b", re.I)
 SDK_SITE = re.compile(r"\b(AdlSdk[A-Za-z]{0,32}\.cpp:\d{1,5})\b")
 TIMEOUT_SETTING = re.compile(r"\b(?:with\s+\d+(?:\s*ms|\s*s)\s+timeout|timeout duration)\b", re.I)
 LOGIN_RESULT = re.compile(r'"(?:IsLoggedIn|IsLoginValid)"\s*:\s*(true|false)\b', re.I)
+DIALOG_TICK = re.compile(r"^\s*(\d+\.\d{3}):[0-9a-f]+:[0-9a-f]+:trace:taskdialog:"
+                         r"trace_licensing_frame licensing_dialog caller=0\b", re.I)
+
+
+def dialog_offset(run, marker):
+    logs = sorted(run.glob("acad-*.log"))
+    if len(logs) != 1 or not hasattr(time, "CLOCK_BOOTTIME"):
+        return None
+    try:
+        start = datetime.strptime(logs[0].stem, "acad-%Y%m%d-%H%M%S").replace(tzinfo=marker.tzinfo)
+        with logs[0].open(encoding="utf-8", errors="replace") as stream:
+            ticks = {float(match[1]) for line in stream if (match := DIALOG_TICK.match(line))}
+        before = time.time()
+        elapsed = time.clock_gettime(time.CLOCK_BOOTTIME)
+        after = time.time()
+    except (OSError, ValueError):
+        return None
+    boot = (before + after) / 2 - elapsed
+    if len(ticks) != 1 or not 0 <= after - before <= 0.1:
+        return None
+    if not boot <= start.timestamp() <= marker.timestamp() <= after:
+        return None
+    # Wine logs the low 32 bits of NtGetTickCount in seconds.milliseconds.
+    period = 2**32 / 1000
+    delta = (ticks.pop() - (marker.timestamp() - boot) + period / 2) % period - period / 2
+    return delta if (start - marker).total_seconds() - 1 <= delta <= 1 else None
 
 
 def event_offset(match, marker):
-    day, time, zone = match.groups()
-    stamp = f"T{time.replace(',', '.')}{zone or ''}"
+    day, clock, zone = match.groups()
+    stamp = f"T{clock.replace(',', '.')}{zone or ''}"
     try:
         if zone:
             return (datetime.fromisoformat((day or marker.date().isoformat()) + stamp) - marker).total_seconds()
@@ -39,7 +68,7 @@ def event_offset(match, marker):
         return None
 
 
-def summarize(kind, paths, marker):
+def summarize(kind, paths, marker, dialog):
     counts, events = Counter(), []
     for path in paths:
         with path.open(encoding="utf-8", errors="replace") as stream:
@@ -66,7 +95,8 @@ def summarize(kind, paths, marker):
                                site[1] if site else "-"))
     print(f"{kind} files={len(paths)} window_entries={counts['in_window']} matched={counts['matched']}")
     for delta, proc, op, tags, site in sorted(set(events))[-18:]:
-        print(f"  {delta:+7.2f}s process={proc} operation={op} markers={tags} site={site}")
+        timing = f" dialog={delta - dialog:+.2f}s" if dialog is not None else ""
+        print(f"  {delta:+7.2f}s process={proc} operation={op} markers={tags} site={site}{timing}")
 
 
 def main():
@@ -79,6 +109,11 @@ def main():
     drive = run.parent / "candidate-prefix/drive_c"
     if not drive.is_dir():
         parser.error("candidate-prefix/drive_c was not found beside the trace directory")
+    dialog = dialog_offset(run, marker)
+    if dialog is None:
+        print("dialog_before_enter=unavailable")
+    else:
+        print(f"dialog_before_enter={-dialog:+.2f}s clock=boottime_estimate")
     groups = {
         "identity": ("users/*/AppData/Local/Autodesk/Identity Services/Log/IdServices*.log",),
         "sdk": ("users/*/AppData/Local/Autodesk/Logs/AdlSdk*.log", "ProgramData/Autodesk/Adlm/AdlSdk*.log"),
@@ -86,7 +121,7 @@ def main():
     }
     for kind, patterns in groups.items():
         paths = sorted({p.resolve() for pattern in patterns for p in drive.glob(pattern) if p.is_file()})
-        summarize(kind, paths, marker)
+        summarize(kind, paths, marker, dialog)
 
 
 if __name__ == "__main__":
