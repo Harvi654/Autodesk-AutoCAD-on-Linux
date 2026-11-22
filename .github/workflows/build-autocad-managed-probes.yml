@@ -1,0 +1,103 @@
+# Source: https://github.com/Harvi654/winum/commit/87696d8196a510094c756a4fb09d1ae203fc0574
+name: Build AutoCAD managed open probes
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build the two framework-dependent probes
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          export OUT="$GITHUB_WORKSPACE/out"
+          curl -fsSL --retry 2 --max-time 120 -o sdk.tar.gz \
+            https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.100/dotnet-sdk-10.0.100-linux-x64.tar.gz
+          curl -fsSL --retry 2 --max-time 40 -o desktop-ref.nupkg \
+            https://api.nuget.org/v3-flatcontainer/microsoft.windowsdesktop.app.ref/10.0.0/microsoft.windowsdesktop.app.ref.10.0.0.nupkg
+          sha256sum -c <<'SUMS'
+          a9631cc6bfad0ef167383ac654b54254bad95a6fb4b6f4309fa78f558055e637  sdk.tar.gz
+          281659957f92e03fc4518ff45862b75ac7bdae3453e0204e62f2a84121b46a10  desktop-ref.nupkg
+          SUMS
+          mkdir sdk desktop "$OUT"
+          tar -xzf sdk.tar.gz -C sdk ./dotnet ./host ./shared/Microsoft.NETCore.App \
+            ./sdk/10.0.100/Roslyn/bincore ./packs/Microsoft.NETCore.App.Ref/10.0.0/ref/net10.0
+          unzip -jq desktop-ref.nupkg 'ref/net10.0/*.dll' -d desktop
+
+          refs=()
+          for dll in sdk/packs/Microsoft.NETCore.App.Ref/10.0.0/ref/net10.0/*.dll; do
+            [[ "$dll" == */WindowsBase.dll ]] || refs+=(-r:"$dll")
+          done
+          csc=(./sdk/dotnet ./sdk/sdk/10.0.100/Roslyn/bincore/csc.dll -nologo -nostdlib+ \
+            -warnaserror -optimize+ -target:exe "${refs[@]}" \
+            "$GITHUB_WORKSPACE/tools/managed-open-probe.cs")
+          "${csc[@]}" -out:"$OUT/console.dll"
+          "${csc[@]}" -define:WPF -out:"$OUT/wpf.dll" \
+            -r:desktop/WindowsBase.dll -r:desktop/PresentationCore.dll \
+            -r:desktop/PresentationFramework.dll -r:desktop/System.Xaml.dll
+          printf '%s\n' '{"runtimeOptions":{"tfm":"net10.0","rollForward":"Disable","framework":{"name":"Microsoft.NETCore.App","version":"10.0.0"}}}' > "$OUT/console.runtimeconfig.json"
+          printf '%s\n' '{"runtimeOptions":{"tfm":"net10.0","rollForward":"Disable","framework":{"name":"Microsoft.WindowsDesktop.App","version":"10.0.0"}}}' > "$OUT/wpf.runtimeconfig.json"
+
+          printf 'AC1032 synthetic build check\n' > sample.dwg
+          ./sdk/dotnet "$OUT/console.dll" sample.dwg | tee console-check.txt
+          grep -Fx 'probe_stage=complete' console-check.txt
+          cp "$GITHUB_WORKSPACE/tools/run-autocad-managed-probes.sh" "$GITHUB_WORKSPACE/tools/LICENSE" "$OUT/"
+          cd "$OUT"
+          sha256sum ./* > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: autocad-managed-open-probes
+          path: out/
+          retention-days: 30
+      - name: Build and test the managed Save As observer
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          base=https://api.nuget.org/v3-flatcontainer
+          for package in autocad.net autocad.net.core autocad.net.model; do
+            curl -fsSL --retry 2 --max-time 40 -o "$package.nupkg" \
+              "$base/$package/26.0.0/$package.26.0.0.nupkg"
+          done
+          sha256sum -c <<'SUMS'
+          b7c1cccab7eb8bf6e3fa1205a30feb7ef535a7d7b9966fb8ae354fc7a9d2df07  autocad.net.nupkg
+          63ecff3a523c01bfaf6dd1f8d67ebabb7c2672dc2907d14eea08483b5894801c  autocad.net.core.nupkg
+          8a94d3b41f6e3a955fdb0451c0ff11c2428305fcd9d1843064812d21b5650713  autocad.net.model.nupkg
+          SUMS
+          unzip -jq autocad.net.nupkg 'lib/net10.0/AcMgd.dll'
+          unzip -jq autocad.net.core.nupkg 'lib/net10.0/AcCoreMgd.dll'
+          unzip -jq autocad.net.model.nupkg 'lib/net10.0/AcDbMgd.dll'
+
+          refs=()
+          for dll in sdk/packs/Microsoft.NETCore.App.Ref/10.0.0/ref/net10.0/*.dll; do
+            refs+=(-r:"$dll")
+          done
+          source="$GITHUB_WORKSPACE/tools/managed-save-observer.cs"
+          out="$GITHUB_WORKSPACE/save-observer"
+          mkdir -- "$out"
+          csc=(./sdk/dotnet ./sdk/sdk/10.0.100/Roslyn/bincore/csc.dll -nologo -nostdlib+ \
+            -warnaserror -optimize+ "${refs[@]}" "$source")
+          "${csc[@]}" -target:library -out:"$out/managed-save-observer.dll" \
+            -r:AcMgd.dll -r:AcCoreMgd.dll -r:AcDbMgd.dll
+          "${csc[@]}" -target:exe -define:PROBE_SELF_TEST -out:self-test.dll
+          cp "$GITHUB_WORKSPACE/out/console.runtimeconfig.json" self-test.runtimeconfig.json
+          WINUM_ACAD_EXCEPTION_LOG="$PWD/self-test.txt" ./sdk/dotnet self-test.dll
+          grep -Fx 'managed_probe=self_test ok=1' self-test.txt
+          grep -E '^managed_exception tid=0x[0-9a-f]+ type=System.InvalidOperationException hr=0x80131509$' self-test.txt
+          grep -E '^managed_exception tid=0x[0-9a-f]+ type=System.NotImplementedException hr=0x80004001 phase=saving$' self-test.txt
+          grep -E '^managed_frame source=(exception|live) index=[0-9]+ assembly=self-test method=WinumSaveObserver\+StackCheck.Throw$' self-test.txt
+          cp "$GITHUB_WORKSPACE/tools/"{LICENSE,managed-save-observer.cs,run-managed-save-windows.bat,trace-autocad-dwg.sh,dwg-open-events.lsp} "$out/"
+          cd "$out"
+          sha256sum LICENSE managed-save-observer.dll managed-save-observer.cs run-managed-save-windows.bat trace-autocad-dwg.sh dwg-open-events.lsp > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: autocad-managed-save-observer
+          path: save-observer/
+          retention-days: 30

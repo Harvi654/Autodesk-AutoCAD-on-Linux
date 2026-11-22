@@ -52,6 +52,8 @@ the first notes are kept in `docs/archive/`.
   launcher (they use the Inventor project's `scripts/lib/common.sh`).
 
 - `docs/` - findings, in the order they were made.
+- [`tools/`](tools/README.md) - diagnostic scripts migrated from Winum and
+  the source commits for the manual Actions builds.
 - `docs/autocad-tools/` - scripts that compare a Process Monitor capture of
   a Windows start (`.PML`) and Windows registry exports with a Wine prefix
   (they print names and masked paths, never registry data that may hold

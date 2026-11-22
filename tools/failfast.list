@@ -1,0 +1,2 @@
+# Source: https://github.com/Harvi654/winum/commit/ee1d6222ae68f2edefe549d32b81904d762f12d7
+autocad-failfast-observer | tools/failfast-observer.c | -Wextra -static -ldbghelp
