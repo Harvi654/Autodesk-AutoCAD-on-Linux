@@ -1,4 +1,4 @@
-# Autodesk AutoCAD for Linux
+# Autodesk AutoCAD on Linux
 
 ![AutoCAD 2027 on Linux under Wine: a drawing with the project's banner text](docs/brand/banner.png)
 
