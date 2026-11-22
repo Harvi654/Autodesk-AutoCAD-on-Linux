@@ -1215,3 +1215,33 @@ data and the condition that led AutoCAD to open the dialog remain
 unknown. Read back the spacing between successful transfers from the
 saved relay before taking another capture. Earlier gaps on the same
 socket show whether the interval that straddled the alert was unusual.
+
+## 2026-11-22 cross-thread timer cancellation
+
+With a restored sign-in, AutoCAD called `KillTimer(NULL, id)` from a
+different thread 1.055 seconds after creating a 120-second timer. The
+Wine call returned false. The timer was delivered after 120.000 seconds,
+and Connection Lost appeared 459 ms later. The Windows API capture
+showed the corresponding cancellation succeed across threads after
+507 ms. An earlier trace filter required both calls to come from the
+same thread and missed the cancellation attempt.
+
+A standalone Win32 probe confirmed the difference. Windows 10 x64
+assigned distinct IDs to two live windowless timers and preserved the
+caller's own timer when the target was cancelled. Wine assigned the same
+ID to both and cancelled the caller's timer. When the caller had no
+timer of its own, Wine returned `ERROR_INVALID_PARAMETER`. The candidate
+makes these identifiers and cancellation process-wide and keeps timer
+delivery on the creating thread. The paired CI probe reproduced the
+baseline failures and passed on the candidate for x64 and i686.
+[Winum candidate](https://github.com/Harvi654/winum/commit/25898c2) · [CI comparison](https://github.com/Harvi654/winum/actions/runs/45042604192)
+
+The maintainer tested the candidate wineserver in a separate copy of the
+combined runtime with the same AutoCAD prefix and the Shell32 and UCRT
+fixes. AutoCAD ran without Connection Lost during the reported initial
+16-minute interval and the following 10-minute interval. The maintainer
+confirmed that the account remained signed in after restarting AutoCAD.
+The same trial passed `OPEN`, `SAVE`, `SAVEAS` and opening an existing
+DWG. This validates the reported AutoCAD restart and drawing workflows
+on the candidate. The full Wine test suites and the shared-runtime
+Inventor smoke test are still pending.

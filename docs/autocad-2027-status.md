@@ -1,5 +1,12 @@
 # AutoCAD 2027 - status (experimental)
 
+**2026-11-22 — The windowless-timer candidate passes the AutoCAD restart
+test.** The maintainer remained signed in after restarting AutoCAD and
+reported no Connection Lost dialog over the two test intervals. The
+combined runtime also passed `OPEN`, `SAVE`, `SAVEAS` and opening an
+existing DWG. The Wine candidate remains on its test branch.
+[Timer finding and validation](autocad-experiment-2026-11.md#2026-11-22-cross-thread-timer-cancellation)
+
 **2026-11-21 — The licensing connection alert persists.** AutoCAD
 reported Connection Lost about two minutes and twenty seconds into the
 test with Access and ODIS held aside. In a later run the registered
