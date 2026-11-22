@@ -1,5 +1,7 @@
 # Autodesk AutoCAD for Linux
 
+![AutoCAD 2027 on Linux under Wine: a drawing with the project's banner text](docs/brand/banner.png)
+
 Experimental: Autodesk AutoCAD 2027 under Wine
 ([winum](https://github.com/Harvi654/winum)), installed from your own
 Autodesk download into its own Wine prefix. Not affiliated with or endorsed
