@@ -1,5 +1,39 @@
 # AutoCAD 2027 - status (experimental)
 
+**2026-11-25 — Fresh install from the Create Installer image; Wine's
+own Direct3D stays the default.** AutoCAD 2027.1.1 was downloaded with
+`Create_Installer_ACD_2027_1_1_English_WIN64.exe` under winum (no sign-in,
+360 files, 5.1 GB) and installed into a new prefix with the Inventor
+project's `install-from-image.py --app acad.en-US`: 33 steps, exit 0, no
+retry of the licensing step (service updated to 17.1.0.16893). Then
+`setup-prefix.sh`, `fix-acadprivate.sh`, `d3dcompiler_47=native,builtin`.
+Runtime: winum `test-run/next-release-1` (Build Wine run 45485575952, the
+winum-11.22-3 candidates). Sign-in, open, `SAVE`, `SAVEAS` work. The old
+`~/.wine-autocad2027` (2026-11-17) showed "Unable to load profile file" on
+both this runtime and clean winum 11.22-2, so that was the prefix, not Wine.
+The sign-in callback needed a temporary `.desktop` handler pointing at the
+test runtime (wire protocol 980 vs 979): the known "callback picks the
+wrong Wine" item.
+
+Graphics, on an AMD RX 9060 XT (DXVK 2.7.1 and vkd3d-proton
+3.0.1-winum-1 added with the Inventor project's `install_dxvk` /
+`install_vkd3d`, pinned and SHA-256 checked, to compare):
+
+| Setup | 3D orbit (Shift + middle button) | ViewCube, dynamic input dimensions |
+|---|---|---|
+| Wine's own Direct3D (no DXVK, no vkd3d-proton) | works | shown |
+| vkd3d-proton, GRAPHICSCONFIG "Virtual Device: DirectX 12" | AutoCAD freezes, then `FATAL ERROR: Unhandled 80000100h Exception` (offers `Drawing1_recover.dwg`) | - |
+| the same on clean winum 11.22-2 | the same crash, so not caused by the 11.22-3 candidates | - |
+| DXVK, `d3d12` disabled (DirectX 11) | no crash, but nothing to orbit with | not drawn |
+
+The AutoCAD log shows no vkd3d-proton or Wine error around the crash. The
+`cer_dialog.exe` message after it is expected: CER is skipped by the
+installer. **AutoCAD keeps Wine's own Direct3D** (no DXVK, no
+vkd3d-proton in its prefix); Inventor keeps both. The installer plan's
+"DXVK and vkd3d-proton as a common step" becomes a per-product setting.
+Open: why AutoCAD's overlays are missing with DXVK and why orbit crashes
+with vkd3d-proton - compare with Windows on DirectX 11 and 12 first.
+
 **2026-11-22 — The windowless-timer candidate passes the AutoCAD restart
 test.** The maintainer remained signed in after restarting AutoCAD and
 reported no Connection Lost dialog over the two test intervals. The
