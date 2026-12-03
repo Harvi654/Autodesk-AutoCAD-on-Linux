@@ -1,11 +1,28 @@
+<div align="center">
+
 # Autodesk AutoCAD on Linux
 
-![AutoCAD 2027 on Linux under Wine: a drawing with the project's banner text](docs/brand/banner.png)
+<img src="docs/brand/logo.png" width="200" alt="AutoCAD on Linux logo: a red letter A - Autodesk AutoCAD on Linux with Wine, unofficial community project">
 
-Experimental: Autodesk AutoCAD 2027 under Wine
+<br>
+
+![Status](https://img.shields.io/badge/status-experimental-E6A23C)
+![AutoCAD](https://img.shields.io/badge/AutoCAD-2027-8B0000)
+![Platform](https://img.shields.io/badge/platform-Linux-informational)
+[![Built on winum](https://img.shields.io/badge/built_on-winum_(Wine)-8A2BE2)](https://github.com/Harvi654/winum)
+![Graphics](https://img.shields.io/badge/3D-Wine_Direct3D-76B900)
+[![Installer](https://img.shields.io/badge/installer-shared_with_Inventor_on_Linux-2BB673)](https://github.com/Harvi654/Autodesk-Inventor-for-Linux)
+
+</div>
+
+<div align="justify">
+
+Experimental: **Autodesk AutoCAD 2027** under Wine
 ([winum](https://github.com/Harvi654/winum)), installed from your own
 Autodesk download into its own Wine prefix. Not affiliated with or endorsed
 by Autodesk. No Autodesk files are part of this repository.
+
+</div>
 
 ## Status (2026-11-22)
 
