@@ -98,7 +98,9 @@ Tested 2026-10-21 on Arch / KDE Wayland, RX 580, Wine 11.20 (this project's buil
   returned an invalid zone for `res:///…` icon URLs, WPF refused the images.
   Fixed in Wine (`patches/urlmon-res-zone-local-machine.patch`,
   `patches/urlmon-maptozone-null-terminate.patch`, wine-11.20-5).
-- **`D3DCOMPILER_47.dll` not found** – override `d3dcompiler_47=native,builtin`.
+- **`D3DCOMPILER_47.dll` not found** – override `d3dcompiler_47=native,builtin`;
+  since 2026-12-04 `setup-prefix.sh` sets it (with Wine's own Direct3D) from
+  the Inventor project's AutoCAD profile (`scripts/profiles/autocad.json`).
 - **ADP Desktop SDK empty** – the installer ran the package's preInstall
   action after unpacking it, which deleted the files. Actions now run in order.
 - ODIS installer, Autodesk Access and CER are skipped like for Inventor.

@@ -7,6 +7,9 @@
 #   ACAD_LOGDIR    where the launcher writes its logs
 export INV_PREFIX="${ACAD_PREFIX:-$HOME/.wine-autocad2027}"
 export INV_YEAR=2027
+# The Inventor project's product profile (scripts/profiles/autocad.json): which
+# Direct3D, d3dcompiler_47 and other shared setup steps this product gets.
+export INV_PRODUCT=autocad
 INVENTOR_DIR="${INVENTOR_DIR:-$HOME/inventor-on-linux}"
 if [ -z "${ACAD_WINE_BIN:-}" ]; then
     w=$(find "$HOME/winum-ldap" -path '*/bin/wine' -type f 2>/dev/null | head -1)

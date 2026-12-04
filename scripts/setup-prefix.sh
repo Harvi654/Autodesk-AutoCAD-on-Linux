@@ -12,6 +12,10 @@ wine_q reg delete 'HKLM\System\CurrentControlSet\Control' /v ServicesPipeTimeout
 step "Current links"; cfg_current_link "$P_LIC_BASE" Current; cfg_current_link "$P_IDMGR_BASE" Current
 detect_prefix_versions; info "Licensing $LIC_VER"
 step "Windows 10, X11"; cfg_wine_mode
+# Direct3D as the product profile says (Wine's own, d3dcompiler_47
+# native,builtin); needs an Inventor checkout with the profiles (PR #79).
+declare -F cfg_graphics >/dev/null || die "the Inventor checkout in $INVENTOR_DIR is too old (no cfg_graphics) - git -C $INVENTOR_DIR pull"
+step "Direct3D ($INV_PRODUCT profile)"; cfg_graphics
 step "Licensing service: manual start"
 wine_reg_add 'HKLM\SYSTEM\CurrentControlSet\Services\AdskLicensingService' /v Start /t REG_DWORD /d 3
 step "adskidmgr:// handler in the registry"
