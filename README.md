@@ -27,40 +27,56 @@ by Autodesk. No Autodesk files are part of this repository.
 
 </div>
 
-## Status (2026-11-22)
+## Status (2026-12-05)
+
+**Beta, installed by the shared core:** since
+[Autodesk-Inventor-for-Linux](https://github.com/Harvi654/Autodesk-Inventor-for-Linux)
+v0.5.0 its installer installs AutoCAD 2027 from Autodesk's Create
+Installer into its own prefix (`~/.wine-autocad2027`), sets the prefix up
+and adds **Autodesk AutoCAD 2027** to the app menu. The installer,
+launcher and prefix setup live there; this repository holds AutoCAD's
+status, findings and research tools.
 
 | | |
 |---|---|
-| Install from the downloaded image | works (Inventor project's installer, `--app acad.en-US`) |
-| Licensing, sign-in | restored sign-in passed an AutoCAD restart with the windowless-timer candidate |
-| Start, new drawing, drawing | works (tested on Intel HD 4000 with wined3d - slow) |
-| Desktop `SAVEAS` with `FILEDIA=0` | passes on the x64 UCRT candidate in a controlled comparison |
-| Filename editing with `FILEDIA=1` | passes with Shell32 autocomplete v2 in the typing and Cancel test |
-| Combined `OPEN` / `SAVEAS` / `SAVE` | passed, including opening an existing DWG |
+| Install from the Create Installer (`Create_Installer_ACD_2027_1_1_English_WIN64.exe`, 2027.1.1 update included) | works (core v0.5.0) |
+| Prefix setup (migration `0015-base-setup-common`, Wine's own Direct3D) | works |
+| Sign-in and licensing | works |
+| Start page (WebView2), drawing, orbit | works |
+| Save, open, the sample drawings | works |
+| Comparison with Autodesk's installer on Windows | not done yet |
+| AutoCAD's own file types (`.dwg` default), Setup window, uninstall | not yet (`.dwg` is offered under "Open with") |
+| Exit code at close | 96, not yet compared with Windows |
 
-Details and the steps to reproduce:
-[docs/autocad-2027-status.md](docs/autocad-2027-status.md) and
-[docs/autocad-experiment-2026-11.md](docs/autocad-experiment-2026-11.md).
+Tested by the maintainer (AMD RX 9060 XT, KDE Plasma 6 on Wayland,
+winum-11.23-1). Reports are welcome - installation and launcher problems in
+the core's issues, how AutoCAD behaves under Wine here.
 
-## Quick start (state 2026-11-13)
+## Install
 
-Needs a checkout of
-[Autodesk-Inventor-for-Linux](https://github.com/Harvi654/Autodesk-Inventor-for-Linux)
-(default `~/inventor-on-linux`, or `export INVENTOR_DIR=...`) and winum.
+As the core's README says in
+[AutoCAD 2027 (beta)](https://github.com/Harvi654/Autodesk-Inventor-for-Linux#autocad-2027-beta):
+download AutoCAD's Create Installer from Products and Services (arrow next
+to Install, Download), then
 
 ```bash
 cd ~/inventor-on-linux
-python3 scripts/install-from-image.py ~/Downloads/AutoCAD/image --prefix ~/.wine-autocad2027 --app acad.en-US
-cd ~/Autodesk-AutoCAD-for-Linux
-scripts/setup-prefix.sh
-scripts/fix-acadprivate.sh
-scripts/launch-autocad.sh
+```
+```bash
+bash scripts/install.sh ~/Downloads/Create_Installer_ACD_2027_1_1_English_WIN64.exe
 ```
 
-Step 11 of the install (licensing service) ends with exit 84 after about
-400 s; run the same install command again and it continues. Other prefix,
-Wine or log folder: see the variables at the top of
-`scripts/common-env.sh`.
+and start **Autodesk AutoCAD 2027** from the app menu (or
+`bash scripts/launch.sh --product autocad --year 2027`).
+
+The older way - `install-from-image.py --app acad.en-US`, then this
+repository's `setup-prefix.sh` and `fix-acadprivate.sh` - is in
+`docs/archive/`: the core does both now (`fix-acadprivate.sh` is not
+needed since the installer expands `%ACAD_INSTALL_PATH%`).
+
+Details of the work so far:
+[docs/autocad-2027-status.md](docs/autocad-2027-status.md) and
+[docs/autocad-experiment-2026-11.md](docs/autocad-experiment-2026-11.md).
 
 ## Revit
 
@@ -70,8 +86,11 @@ the first notes are kept in `docs/archive/`.
 
 ## Where things are
 
-- `scripts/` - prefix setup, the `acadprivate` work-around and the
-  launcher (they use the Inventor project's `scripts/lib/common.sh`).
+- `scripts/` - a launcher for experiments with a winum test build
+  (`launch-autocad.sh`, `common-env.sh`) and preparations for version
+  tests; installing and the everyday launcher are the core's. The former
+  prefix setup and the `acadprivate` work-around are in
+  `docs/archive/scripts/`.
 
 - `docs/` - findings, in the order they were made.
 - [`tools/`](tools/README.md) - diagnostic scripts migrated from Winum and
@@ -80,16 +99,19 @@ the first notes are kept in `docs/archive/`.
   a Windows start (`.PML`) and Windows registry exports with a Wine prefix
   (they print names and masked paths, never registry data that may hold
   serial numbers). Need `pip install procmon-parser` in a venv.
-- The installer (`scripts/install-from-image.py`) and launcher are, for now,
-  those of [Autodesk-Inventor-for-Linux](https://github.com/Harvi654/Autodesk-Inventor-for-Linux);
-  its `autocad` branch holds the history of this work up to commit
-  `778bdce` (2026-11-13).
+- The installer, launcher and prefix setup are the core's,
+  [Autodesk-Inventor-for-Linux](https://github.com/Harvi654/Autodesk-Inventor-for-Linux)
+  (AutoCAD's profile `scripts/profiles/autocad.json`); its `autocad`
+  branch holds the history of this work up to commit `778bdce`
+  (2026-11-13).
 
-## Known installer fixes still to do
+## Installer fixes
 
-- Expand `%ACAD_INSTALL_PATH%` and pass it as `INSTALLDIR` for the "ACAD
-  Private" package (the actual licensing fix).
-- `AcNGEN.exe`'s `%ACAD_INSTALL_PATH%` argument is not expanded either.
+- `%ACAD_INSTALL_PATH%` is expanded from the image's `setup.xml` and passed
+  as `INSTALLDIR` (done in the core; `AcJab.dll` lands in `AutoCAD 2027\`,
+  checked 2026-12-05).
+- `AcNGEN.exe`'s `%ACAD_INSTALL_PATH%` argument (.NET native images, speed
+  only): to check whether the same expansion reaches it.
 
 Autodesk Access offers product updates and ODIS runs Autodesk's installer.
 See the [install planner candidate and comparison for older test prefixes](docs/autocad-experiment-2026-11.md#2026-11-21-access-and-odis-in-the-test-prefix).
