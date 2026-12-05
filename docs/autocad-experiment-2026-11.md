@@ -939,7 +939,7 @@ yielded zero parsed service log entries near the marker. The earlier
 post-marker timeout is still uncorrelated with the dialog. Before taking
 another trace, inspect the existing client-side Identity Manager and
 licensing SDK logs alongside the service log. Run
-`python3 docs/autocad-tools/licensing-client-window.py TRACE_DIRECTORY`
+`python3 docs/archive/autocad-tools/licensing-client-window.py TRACE_DIRECTORY`
 with the existing trace directory beside `candidate-prefix`. The summary
 reports allowlisted event names, relative times and counts near the
 terminal marker. For timestamps without a time zone it uses the closer
@@ -1011,7 +1011,7 @@ the SDK entries stopped about 20 and 27 seconds into the run.
 
 The native Windows control uses the same product release and a healthy
 signed-in session. Close the Wine session and any existing AutoCAD process
-in the Windows VM. Copy `docs/autocad-tools/licensing-sdk-windows.ps1` to
+in the Windows VM. Copy `docs/archive/autocad-tools/licensing-sdk-windows.ps1` to
 the VM and run it in Windows PowerShell. It launches AutoCAD with
 `ADLSDK_LOG_LEVEL=T`. Open a blank drawing and wait for the five-minute
 prompt. Record whether the dialog appeared, close AutoCAD, then let the

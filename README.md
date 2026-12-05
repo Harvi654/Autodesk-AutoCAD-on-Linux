@@ -9,7 +9,7 @@
 
 
 
-![Status](https://img.shields.io/badge/status-experimental-E6A23C)
+![Status](https://img.shields.io/badge/status-beta-E6A23C)
 ![AutoCAD](https://img.shields.io/badge/AutoCAD-2027-8B0000)
 ![Platform](https://img.shields.io/badge/platform-Linux-informational)
 [![Built on winum](https://img.shields.io/badge/built_on-winum_(Wine)-8A2BE2)](https://github.com/Harvi654/winum)
@@ -20,61 +20,169 @@
 
 <div align="justify">
 
-Experimental: **Autodesk AutoCAD 2027** under Wine
+**Autodesk AutoCAD 2027 on Linux**, under Wine
 ([winum](https://github.com/Harvi654/winum)), installed from your own
-Autodesk download into its own Wine prefix. Not affiliated with or endorsed
-by Autodesk. No Autodesk files are part of this repository.
+Autodesk download into a Wine prefix of its own. Not affiliated with or
+endorsed by Autodesk. No Autodesk files are part of this repository.
 
 </div>
 
-## Status (2026-12-05)
+> **Beta - a first version to try.** AutoCAD installs, signs in, draws,
+> orbits, saves and opens drawings on the maintainer's machine, but it has
+> been tested by one person on one machine so far, and the work goes on.
+> Please try it and **tell us how it went** - what works for you, what does
+> not, and whether you like it: [open an issue](../../issues) (one
+> sentence is enough). Keep your important drawings backed up.
 
-**Beta, installed by the shared core:** since
-[Autodesk-Inventor-for-Linux](https://github.com/Harvi654/Autodesk-Inventor-for-Linux)
-v0.5.0 its installer installs AutoCAD 2027 from Autodesk's Create
-Installer into its own prefix (`~/.wine-autocad2027`), sets the prefix up
-and adds **Autodesk AutoCAD 2027** to the app menu. The installer,
-launcher and prefix setup live there; this repository holds AutoCAD's
-status, findings and research tools.
+## How it works, in short
 
-| | |
-|---|---|
-| Install from the Create Installer (`Create_Installer_ACD_2027_1_1_English_WIN64.exe`, 2027.1.1 update included) | works (core v0.5.0) |
-| Prefix setup (migration `0015-base-setup-common`, Wine's own Direct3D) | works |
-| Sign-in and licensing | works |
-| Start page (WebView2), drawing, orbit | works |
-| Save, open, the sample drawings | works |
-| Comparison with Autodesk's installer on Windows | not done yet |
-| AutoCAD's own file types (`.dwg` default), Setup window, uninstall | not yet (`.dwg` is offered under "Open with") |
-| Exit code at close | 96, not yet compared with Windows |
+1. You download AutoCAD from your Autodesk account the way Autodesk offers
+   it for installing on another computer: one small file, Autodesk's own
+   **Create Installer**.
+2. The installer of the
+   [Autodesk-Inventor-for-Linux](https://github.com/Harvi654/Autodesk-Inventor-for-Linux)
+   project - one installer for Inventor, AutoCAD and later other Autodesk
+   programs - runs that file under Wine: it downloads AutoCAD and builds
+   the same install image Autodesk's tool builds on Windows (with the
+   newest update in it). Then it runs Autodesk's own installers from that
+   image into a Wine prefix only for AutoCAD (`~/.wine-autocad2027`), sets
+   the prefix up for Wine and adds **Autodesk AutoCAD 2027** to your app
+   menu.
+3. You sign in with your Autodesk account in your web browser, as on
+   Windows - AutoCAD's licensing is Autodesk's own, nothing is changed in
+   it.
 
-Tested by the maintainer (AMD RX 9060 XT, KDE Plasma 6 on Wayland,
-winum-11.23-1). Reports are welcome - installation and launcher problems in
-the core's issues, how AutoCAD behaves under Wine here.
+Wine is [winum](https://github.com/Harvi654/winum): Wine with fixes for
+engineering software, downloaded by the installer into
+`~/.local/share/inventor-on-linux`, so your system's Wine is not touched.
 
-## Install
+## Installation
 
-As the core's README says in
-[AutoCAD 2027 (beta)](https://github.com/Harvi654/Autodesk-Inventor-for-Linux#autocad-2027-beta):
-download AutoCAD's Create Installer from Products and Services (arrow next
-to Install, Download), then
+**You need:** Arch Linux, Ubuntu 26.04 / Debian 13 or Fedora 44 (glibc
+2.38 or newer - Debian 12, MX Linux 23 and Ubuntu 22.04 are too old), a GPU
+with Vulkan drivers, an Autodesk account with an AutoCAD 2027 license,
+internet while installing and signing in, and room on the disk: the
+download tool needs about twice the image's size while it runs (use
+`--media-dir` for another disk, below).
 
+### 1. Download AutoCAD from Autodesk
+
+Signed in at [manage.autodesk.com](https://manage.autodesk.com):
+
+1. **Products and Services** → the **AutoCAD** tile.
+2. Choose the version **2027**, **Win 64** and your **language**.
+3. Click the **arrow** next to **Install** and pick **Download** (not
+   "Install", not "Custom Install").
+4. Your browser saves **one small file** into your Downloads folder. Leave
+   it there and keep its name:
+
+```
+~/Downloads/
+└── Create_Installer_ACD_2027_1_1_English_WIN64.exe    AutoCAD 2027 (_1_1 = with the 2027.1.1 update)
+```
+
+### 2. Get the installer
+
+```bash
+git clone https://github.com/Harvi654/Autodesk-Inventor-for-Linux.git ~/inventor-on-linux
+```
 ```bash
 cd ~/inventor-on-linux
 ```
 ```bash
+git checkout v0.5.0
+```
+
+(If you have it already, for Inventor: `bash ~/inventor-on-linux/scripts/update-project.sh`
+brings it to the newest release.)
+
+### 3. Install
+
+```bash
 bash scripts/install.sh ~/Downloads/Create_Installer_ACD_2027_1_1_English_WIN64.exe
 ```
 
-and start **Autodesk AutoCAD 2027** from the app menu (or
-`bash scripts/launch.sh --product autocad --year 2027`).
+With little room in your home folder, put the download on another disk:
 
-The older way - `install-from-image.py --app acad.en-US`, then this
-repository's `setup-prefix.sh` and `fix-acadprivate.sh` - is in
-`docs/archive/`: the core does both now (`fix-acadprivate.sh` is not
-needed since the installer expands `%ACAD_INSTALL_PATH%`).
+```bash
+bash scripts/install.sh --media-dir /path/with/room ~/Downloads/Create_Installer_ACD_2027_1_1_English_WIN64.exe
+```
 
-Details of the work so far:
+The installer sees from the file that it is AutoCAD and says that AutoCAD
+is in beta. Before anything is installed it asks you to agree to
+Autodesk's terms (type `yes` and press Enter), as Autodesk's own installer
+does. Then it goes through eight phases - your system, system packages
+(it asks for your password once), Wine, the download (Autodesk's download
+tool, 10-30 minutes), Autodesk's installers (15-40 minutes), the update,
+the prefix setup, the app menu entry. Run it as your normal user.
+
+**If it stops:** fix what it reports and run the **same command again** -
+finished steps are skipped and a stopped download goes on. The log is in
+`~/inventor-on-linux/logs/install-*.log`.
+
+### 4. Start
+
+Start **Autodesk AutoCAD 2027** from your app menu, or:
+
+```bash
+bash ~/inventor-on-linux/scripts/launch.sh --product autocad --year 2027
+```
+
+The first start opens your browser for the Autodesk sign-in. Your drawings
+are best kept in `~/Inventor` (drive `D:` in AutoCAD): the prefix sees only
+that folder of your home, by design.
+
+### Updating and removing
+
+- **This project:** `bash ~/inventor-on-linux/scripts/update-project.sh`.
+- **A newer AutoCAD update** (e.g. 2027.2): download AutoCAD again the same
+  way - the new file carries the update - and run step 3 with it.
+- **Remove AutoCAD** (the graphical Setup and `uninstall.sh` know only
+  Inventor so far):
+
+  ```bash
+  export INV_PRODUCT=autocad
+  ```
+  ```bash
+  export INV_YEAR=2027
+  ```
+  ```bash
+  bash ~/inventor-on-linux/scripts/install-desktop-integration.sh --uninstall
+  ```
+
+  then delete (or move away) `~/.wine-autocad2027`.
+
+## Feedback
+
+This is a beta and it is meant to get better with your reports. Please
+[open an issue](../../issues) and say:
+
+- your distribution, desktop and graphics card;
+- what you did and what happened (a screenshot helps);
+- for an installation problem, the last lines of the log:
+  `tail -40 ~/inventor-on-linux/logs/install-*.log`.
+
+And if it simply works for you - say that too, it helps just as much.
+
+## Status (2026-12-05)
+
+| | |
+|---|---|
+| Install from the Create Installer (2027.1.1 update included) | works |
+| Prefix setup (Wine's own Direct3D, WebView2, fonts, isolation) | works |
+| Sign-in and licensing | works |
+| Start page, drawing, orbit | works |
+| Save, open, the sample drawings | works |
+| Comparison with Autodesk's installer on Windows | not done yet |
+| AutoCAD's own file types (`.dwg` as default), Setup window, uninstall | not yet (`.dwg` is offered under "Open with") |
+| Exit code when AutoCAD is closed | 96, not yet compared with Windows |
+
+Tested by the maintainer: AMD RX 9060 XT, Arch Linux, KDE Plasma 6 on
+Wayland, winum-11.23-1. AutoCAD draws with Wine's own Direct3D (DXVK hides
+some of its overlays). The banner "Configure your computer's graphics
+settings" can be closed.
+
+How it got here:
 [docs/autocad-2027-status.md](docs/autocad-2027-status.md) and
 [docs/autocad-experiment-2026-11.md](docs/autocad-experiment-2026-11.md).
 
@@ -98,7 +206,9 @@ the first notes are kept in `docs/archive/`.
 - `docs/autocad-tools/` - scripts that compare a Process Monitor capture of
   a Windows start (`.PML`) and Windows registry exports with a Wine prefix
   (they print names and masked paths, never registry data that may hold
-  serial numbers). Need `pip install procmon-parser` in a venv.
+  serial numbers), for the comparison with Windows still to do. Need
+  `pip install procmon-parser` in a venv. The tools of the licensing
+  investigation (solved) are in `docs/archive/autocad-tools/`.
 - The installer, launcher and prefix setup are the core's,
   [Autodesk-Inventor-for-Linux](https://github.com/Harvi654/Autodesk-Inventor-for-Linux)
   (AutoCAD's profile `scripts/profiles/autocad.json`); its `autocad`
