@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Installation, launcher or Setup problems
+    url: https://github.com/Harvi654/Autodesk-Inventor-for-Linux/issues
+    about: The installer, launch.sh and the app menu entry are the shared installer's - report them there (say it is AutoCAD).
+  - name: Questions and ideas
+    url: https://github.com/Harvi654/Autodesk-Inventor-for-Linux/discussions
+    about: Not sure whether it's a bug, or want to ask how something works? Start a discussion.
+  - name: Autodesk AutoCAD help
+    url: https://forums.autodesk.com/t5/autocad-forum/bd-p/706
+    about: Questions about using AutoCAD itself (not about running it on Linux)

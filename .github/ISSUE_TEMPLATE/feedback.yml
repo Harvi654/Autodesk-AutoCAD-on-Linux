@@ -1,0 +1,56 @@
+name: Feedback on the AutoCAD beta
+description: It works, it does not, or something in between - every report helps
+labels: [feedback]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying the AutoCAD beta! One sentence is enough if it simply works.
+
+        - Do not paste Autodesk account details, licence or serial numbers,
+          sign-in links, or anything personal. Screenshots must not show your
+          Autodesk account name.
+        - If we ask for more, please answer within 14 days, or the issue may
+          be closed (you can reopen it any time).
+  - type: dropdown
+    id: result
+    attributes:
+      label: How did it go?
+      options:
+        - It works for what I do
+        - It works, with problems (below)
+        - Installation failed
+        - AutoCAD does not start or crashes
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What you did and what happened
+      description: What you tried (draw, open, save, plot, a command, an add-in ...), what you expected and what you got. Does it happen every time?
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: Distribution, desktop (X11 or Wayland), GPU (e.g. Arch Linux, KDE Plasma Wayland, RX 6600)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: AutoCAD version and installer release
+      description: AutoCAD's About (e.g. 2027.1.1) and `git -C ~/inventor-on-linux describe --tags`
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        For an installation problem: `tail -40 ~/inventor-on-linux/logs/install-*.log`.
+        For a problem in AutoCAD: `bash ~/inventor-on-linux/scripts/report.sh`.
+        Read it before you post it.
+      render: text
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or a short video
+      description: Drag files here.
