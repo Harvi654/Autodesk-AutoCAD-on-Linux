@@ -15,6 +15,7 @@
 [![Built on winum](https://img.shields.io/badge/built_on-winum_(Wine)-8A2BE2)](https://github.com/Harvi654/winum)
 ![Graphics](https://img.shields.io/badge/3D-Wine_Direct3D-76B900)
 [![Installer](https://img.shields.io/badge/installer-shared_with_Inventor_on_Linux-2BB673)](https://github.com/Harvi654/Autodesk-Inventor-for-Linux)
+[![License](https://img.shields.io/badge/license-MIT-blue)](#license)
 
 </div>
 
@@ -246,3 +247,14 @@ How it got here:
 
 Autodesk Access offers product updates and ODIS runs Autodesk's installer.
 See the [install planner candidate and comparison for older test prefixes](docs/autocad-experiment-2026-11.md#2026-11-21-access-and-odis-in-the-test-prefix).
+
+## License
+
+[MIT](LICENSE), except:
+
+- `tools/` - LGPL-2.1-or-later, see [tools/LICENSE](tools/LICENSE);
+- the screenshots in `docs/images/` show Autodesk AutoCAD and Autodesk's
+  sample drawings, which remain Autodesk's and are not licensed here.
+
+Autodesk and AutoCAD are registered trademarks of Autodesk, Inc. This project
+is not affiliated with or endorsed by Autodesk.
