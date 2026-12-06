@@ -1,0 +1,13 @@
+Autodesk AutoCAD on Linux - license notes
+
+The repository is licensed under the MIT License (LICENSE), with these
+exceptions:
+
+- tools/ is licensed under the GNU Lesser General Public License, version
+  2.1 or later; see tools/LICENSE.
+- The screenshots in docs/images/ show Autodesk AutoCAD and Autodesk's
+  sample drawings. Those remain the property of Autodesk, Inc. and are not
+  licensed by this repository.
+
+Autodesk and AutoCAD are registered trademarks of Autodesk, Inc. This project
+is not affiliated with or endorsed by Autodesk.

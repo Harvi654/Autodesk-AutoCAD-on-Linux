@@ -250,7 +250,7 @@ See the [install planner candidate and comparison for older test prefixes](docs/
 
 ## License
 
-[MIT](LICENSE), except:
+[MIT](LICENSE), except (also in [NOTICE](NOTICE)):
 
 - `tools/` - LGPL-2.1-or-later, see [tools/LICENSE](tools/LICENSE);
 - the screenshots in `docs/images/` show Autodesk AutoCAD and Autodesk's
