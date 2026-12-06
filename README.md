@@ -164,7 +164,7 @@ This is a beta and it is meant to get better with your reports. Please
 
 And if it simply works for you - say that too, it helps just as much.
 
-## Status (2026-12-05)
+## Status (2026-12-06)
 
 | | |
 |---|---|
@@ -177,10 +177,31 @@ And if it simply works for you - say that too, it helps just as much.
 | AutoCAD's own file types (`.dwg` as default), Setup window, uninstall | not yet (`.dwg` is offered under "Open with") |
 | Exit code when AutoCAD is closed | 96, not yet compared with Windows |
 
-Tested by the maintainer: AMD RX 9060 XT, Arch Linux, KDE Plasma 6 on
-Wayland, winum-11.23-1. AutoCAD draws with Wine's own Direct3D (DXVK hides
-some of its overlays). The banner "Configure your computer's graphics
-settings" can be closed.
+Tested by the maintainer, with winum-11.23-1 and installer v0.5.0:
+
+- AMD RX 9060 XT, Arch Linux, KDE Plasma 6 on Wayland, English AutoCAD
+  (2026-12-05): everything above.
+- Ubuntu 26.04 (GNOME) in a virtual machine without 3D acceleration
+  (llvmpipe, 7 GB memory), **Czech** AutoCAD (2026-12-06): the whole
+  installation including the 2027.1.1 update and the Czech language
+  packs, sign-in, start, save and open. Drawing is slow there (software
+  rendering, AutoCAD's own setting switched to software), as expected.
+
+AutoCAD draws with Wine's own Direct3D (DXVK hides some of its overlays).
+The banner "Configure your computer's graphics settings" can be closed.
+
+Open:
+
+- Ubuntu 26.04 / GNOME (VM): at the very first start the ribbon was cut
+  off at the bottom (no labels under the large buttons, no panel titles).
+  Minimizing and maximizing the window fixed it; later starts were fine.
+  Not seen on KDE Plasma.
+- The installer's messages still said "Inventor" in a few places while
+  installing AutoCAD (fixed in the installer after v0.5.0,
+  Autodesk-Inventor-for-Linux#107).
+
+Planned: AutoCAD's own data folder (e.g. `~/AutoCAD` as drive `D:`), so
+its drawings are not mixed with Inventor's in `~/Inventor`.
 
 How it got here:
 [docs/autocad-2027-status.md](docs/autocad-2027-status.md) and
