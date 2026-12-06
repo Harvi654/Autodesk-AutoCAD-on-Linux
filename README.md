@@ -34,6 +34,12 @@ endorsed by Autodesk. No Autodesk files are part of this repository.
 > not, and whether you like it: [open an issue](../../issues) (one
 > sentence is enough). Keep your important drawings backed up.
 
+<p align="center">
+  <img src="docs/images/autocad-start.png" width="49%" alt="AutoCAD 2027 under Wine on KDE Plasma: the Start tab with three recent sample drawings">
+  <img src="docs/images/autocad-floor-plan.png" width="49%" alt="AutoCAD 2027 under Wine on KDE Plasma: the Floor Plan sample drawing open in 2D wireframe">
+</p>
+<p align="center"><sub>AutoCAD 2027.1.1 on Linux (KDE Plasma): the Start tab, and the Floor Plan sample drawing.</sub></p>
+
 ## How it works, in short
 
 1. You download AutoCAD from your Autodesk account the way Autodesk offers
