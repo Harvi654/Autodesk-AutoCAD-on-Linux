@@ -207,12 +207,6 @@ How it got here:
 [docs/autocad-2027-status.md](docs/autocad-2027-status.md) and
 [docs/autocad-experiment-2026-11.md](docs/autocad-experiment-2026-11.md).
 
-## Revit
-
-Revit 2027 continues in its own repository,
-[Autodesk-Revit-for-Linux](https://github.com/Harvi654/Autodesk-Revit-on-Linux);
-the first notes are kept in `docs/archive/`.
-
 ## Where things are
 
 - `scripts/` - a launcher for experiments with a winum test build
