@@ -245,7 +245,8 @@ the same offline VM on 2026-12-07. Each architecture ran 24 checks with
 zero failures, todos or skips. The candidate selects RTS0 and serializes
 it as a standalone DXBC. The [paired winum run][winum-blob-pair] will
 check the full build and both d3dcompiler DLL suites before the AutoCAD
-smoke test.
+smoke test. The targeted x86-64 Wine smoke test already passed all 24
+checks with the candidate DLL loaded as builtin.
 
 [winum-blob-test]: https://github.com/Harvi654/winum/tree/topic/d3dcompiler-blob-part-root-signature/patches/candidates/d3dcompiler-blob-part-root-signature
 [winum-blob-pair]: https://github.com/Harvi654/winum/actions/runs/47739276007
