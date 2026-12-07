@@ -227,6 +227,23 @@ Notes on the rounds:
   `VKD3D_DEBUG=trace` prints nothing with them (`enable_trace` is on only
   in debug builds).
 
+### Windows root signature measurement (2026-12-07)
+
+On offline Windows 10 build 19045.6466, the synthetic shader with an
+embedded 48-byte RTS0 section returned `S_OK` and a 92-byte DXBC
+containing that section alone. The standalone root signature returned
+the original 88-byte DXBC, and a shader without RTS0 returned `E_FAIL`
+with a null blob. Flags 1 returned `0x8876086c` with a null blob on all
+three inputs. The x86-64 and i686 runs matched. Both could load the
+system d3dcompiler_47, while d3dcompiler_43 was unavailable.
+
+The probe used original HLSL in the offline VM. It ran independently
+of AutoCAD and the graphics driver. The measured bytes and HRESULTs
+are the inputs and expected results of the
+[winum candidate test][winum-blob-test].
+
+[winum-blob-test]: https://github.com/Harvi654/winum/tree/topic/d3dcompiler-blob-part-root-signature/patches/candidates/d3dcompiler-blob-part-root-signature
+
 ## Cause
 
 **DirectX 12 orbit crash: two missing pieces in Wine, one after the
