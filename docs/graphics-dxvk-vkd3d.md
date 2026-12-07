@@ -256,9 +256,27 @@ x86-64 and i386, only `d3dcompiler_47` `blob` changed, from 4 failures to
 
 The maintainer reported on 2026-12-07 that the AutoCAD smoke test (L4)
 with the patched builtin `d3dcompiler_47` passed: the patched builtin
-DLL works correctly in AutoCAD. The run's setup line (Wine build,
-GRAPHICSCONFIG, vkd3d-proton, overrides, `+loaddll` result, what was
-exercised) is still to be added here.
+DLL works correctly in AutoCAD.
+
+**v2 L4, 2026-12-07** (winum Build Wine run 47797126467,
+`winum-11.23-2-x86_64.tar.xz` SHA-256 `067d2317...`: the winum-11.23-1
+series plus patch v2, a trial build, not a release; started with
+`INV_WINE=system` and its `bin` first in `PATH`):
+- AutoCAD 2027.1.1 on the copy `/mnt/nvme/acad-gfx` (Wine's
+  `d3dcompiler_47` stub back in `system32`): GRAPHICSCONFIG DirectX 12,
+  vkd3d-proton 3.0.1-winum-1 with DXVK 2.7.1's `dxgi` and `d3d11`,
+  `WINEDLLOVERRIDES='concrt140=native,builtin'`, RX 9060 XT, RADV / Mesa
+  26.3.1. `+loaddll`: `system32\D3DCOMPILER_47.dll: builtin`,
+  `concrt140` native; 0 root-signature FIXMEs, asserts, device lost or
+  stub exceptions. Orbit, ViewCube, dynamic input (LINE, CIRCLE),
+  save/reopen and restart work.
+- Inventor 2027 on a copy of its prefix: Graphics Driver DirectX 12. It
+  loads its own `Bin\D3DCOMPILER_47.dll` (native), so this shows only
+  that v2 changes nothing there; part, assembly, save/reopen and restart
+  work.
+- Not a graphics problem: during the run the dimension fields of dynamic
+  input were missing because `F12` had switched dynamic input off
+  (`DYNMODE` -3); with it on again (3) they appear.
 
 The candidate is still outside winum's `patches/series`. winum is using
 it as the pilot of a deeper conformance round (more Windows
@@ -309,8 +327,8 @@ not measured.
 
 - **winum:** a candidate `d3dcompiler-blob-part-root-signature` - make
   `D3DGetBlobPart` return `D3D_BLOB_ROOT_SIGNATURE`. Status 2026-12-07:
-  L0, L1, L2 and L4 passed (see the measurement section above); not yet
-  in `patches/series`. Original plan - test first: a
+  L0, L1, L2 and L4 passed for v1 and v2 (see the measurement section
+  above); not yet in `patches/series`. Original plan - test first: a
   MEASURE program and a Wine test for the maintainer's offline Windows 10
   VM (what Windows returns: the bare `RTS0` data or a DXBC container,
   a shader without a root signature, flags, `d3dcompiler_43` vs `_47`),
