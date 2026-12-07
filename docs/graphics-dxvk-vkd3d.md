@@ -240,9 +240,15 @@ system d3dcompiler_47, while d3dcompiler_43 was unavailable.
 The probe used original HLSL in the offline VM. It ran independently
 of AutoCAD and the graphics driver. The measured bytes and HRESULTs
 are the inputs and expected results of the
-[winum candidate test][winum-blob-test].
+[winum candidate test][winum-blob-test]. The strict test passed L1 in
+the same offline VM on 2026-12-07. Each architecture ran 24 checks with
+zero failures, todos or skips. The candidate selects RTS0 and serializes
+it as a standalone DXBC. The [paired winum run][winum-blob-pair] will
+check the full build and both d3dcompiler DLL suites before the AutoCAD
+smoke test.
 
 [winum-blob-test]: https://github.com/Harvi654/winum/tree/topic/d3dcompiler-blob-part-root-signature/patches/candidates/d3dcompiler-blob-part-root-signature
+[winum-blob-pair]: https://github.com/Harvi654/winum/actions/runs/47739276007
 
 ## Cause
 
