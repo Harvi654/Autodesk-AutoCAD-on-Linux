@@ -33,6 +33,7 @@ vkd3d-proton in its prefix); Inventor keeps both. The installer plan's
 "DXVK and vkd3d-proton as a common step" becomes a per-product setting.
 Open: why AutoCAD's overlays are missing with DXVK and why orbit crashes
 with vkd3d-proton - compare with Windows on DirectX 11 and 12 first.
+Investigation: [graphics-dxvk-vkd3d.md](graphics-dxvk-vkd3d.md) (from 2026-12-07).
 
 **2026-11-22 — The windowless-timer candidate passes the AutoCAD restart
 test.** The maintainer remained signed in after restarting AutoCAD and
