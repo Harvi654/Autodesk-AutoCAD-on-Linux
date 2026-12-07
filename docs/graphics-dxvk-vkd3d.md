@@ -38,31 +38,62 @@ wait that never returns, e.g. D3D11On12 or a fence). `80000100h` is not a
 standard Windows status code; it may be AutoCAD's own code for a
 graphics failure. Which of the two is cheap to tell apart (round 2).
 
+## How the runs are set up
+
+- AutoCAD is installed and started by the core in the Inventor
+  repository (`~/inventor-on-linux`, v0.5.0):
+  `scripts/launch.sh --product autocad`. Wine is winum-11.23-1
+  (`~/.local/share/inventor-on-linux/winum-11.23-1-x86_64`). The prefix
+  is `~/.wine-autocad2027`; its profile (`scripts/profiles/autocad.json`)
+  has `dxvk` and `vkd3d_proton` false and `d3dcompiler_47`
+  `native,builtin`.
+- The launcher takes `INV_PREFIX` and `INV_LOGDIR` from the environment,
+  keeps `WINEDLLOVERRIDES` from it (it only adds `msquic=`), and runs the
+  migrations at start - in a copy they are already done, so they change
+  no overrides.
+- **Where the copy goes:** check `realpath ~/.wine-autocad2027` and put the
+  copy on the same file system (the maintainer's `~/nvme` is Btrfs, where
+  `--reflink=auto` is instant); on another file system it is a full copy
+  of about 8 GB. Copy only the current `~/.wine-autocad2027`, not the
+  older AutoCAD prefixes on `~/nvme` (`acad2027`, `acad-release-fresh`,
+  `l4-1123-acad.*`).
+- **Sign-in:** Autodesk's sign-in renews its token while AutoCAD runs, so
+  an older copy loses it (on 2026-12-06 a new copy of an older Inventor
+  prefix ended with "Licensing Error"). Copy from the prefix that signed
+  in last, and use **one copy for both rounds**. On "Licensing Error":
+  nothing is worked around - Quit, and make a new copy of the current
+  prefix.
+- Send filtered output only. Paths under `C:\users\<name>` are masked
+  before sending (the `sed` at the end of each filter).
+
 ## Round 1 - DirectX 11 with DXVK: which DLLs draw the overlays
 
-Run on a **copy** of the AutoCAD prefix. From a terminal:
+This reproduces 2026-11-25's "DXVK, `d3d12` disabled": without the
+`WINEDLLOVERRIDES` line Wine's own `d3d12` stays, and AutoCAD could choose
+DirectX 12 through it with DXVK's DXGI - a different combination.
 
 ```bash
 export INV_PRODUCT=autocad
-export ACAD_BASE="$HOME/.wine-autocad2027"
-export INV_PREFIX="$HOME/.wine-autocad2027-gfx-dxvk"
+export ACAD_BASE="$(realpath "$HOME/.wine-autocad2027")"
+export INV_PREFIX="$(dirname "$ACAD_BASE")/wine-autocad2027-gfx"
 export INV_LOGDIR="$HOME/acad-gfx/round1"
-cp -a --reflink=auto -- "$ACAD_BASE" "$INV_PREFIX"
+test ! -e "$INV_PREFIX" && cp -a --reflink=auto -- "$ACAD_BASE" "$INV_PREFIX"
 mkdir -p "$INV_LOGDIR"
 cd "$HOME/inventor-on-linux"
-bash -c 'source scripts/lib/common.sh && install_dxvk'
+bash -c 'source scripts/lib/common.sh && profile_load && install_dxvk'
+export WINEDLLOVERRIDES='d3d12,d3d12core='
 export DXVK_LOG_LEVEL=info
 export WINEDEBUG='+loaddll,err+d2d,fixme+d2d,err+dcomp,fixme+dcomp,err+dxgi,fixme+dxgi'
 bash scripts/launch.sh --product autocad
 ```
 
-In AutoCAD: open a drawing, move the mouse over the ViewCube, type a
-line with dynamic input on, try Shift + middle button. Close AutoCAD.
-Then send only this:
+In AutoCAD: check `GRAPHICSCONFIG` (it must say DirectX 11), open a
+drawing, move the mouse over the ViewCube, draw a line with dynamic input
+on, try Shift + middle button. Close AutoCAD. Then send only this:
 
 ```bash
-grep -h -o -E 'Loaded L"[^"]*(d2d1|dcomp|d3d11on12|d3d10|d3d11|dxgi|d3d12|dwrite)[^"]*" : (native|builtin)' "$INV_LOGDIR"/*.log | sort | uniq -c
-grep -h -E '(err|fixme):(d2d|dcomp|dxgi)' "$INV_LOGDIR"/*.log | sed 's/^[0-9a-f:.]*//' | sort | uniq -c | sort -rn | head -20
+grep -h -o -E 'Loaded L"[^"]*(d2d1|dcomp|d3d11on12|d3d10|d3d11|dxgi|d3d12|dwrite)[^"]*"( at [0-9A-F]+)?: (native|builtin)' "$INV_LOGDIR"/*.log | sed -E 's/ at [0-9A-F]+//; s/users\\\\[^\\\\]+/users\\\\USER/g' | sort | uniq -c
+grep -h -E '(err|fixme):(d2d|dcomp|dxgi)' "$INV_LOGDIR"/*.log | sed -E 's/^[0-9a-f:.]*//; s/users\\\\[^\\\\]+/users\\\\USER/g' | sort | uniq -c | sort -rn | head -20
 ```
 
 Reading: `d2d1`/`dcomp`/`d3d11on12` loaded and errors or fixmes from
@@ -73,15 +104,19 @@ layered windows and GDI instead (`+win`).
 
 ## Round 2 - DirectX 12 with vkd3d-proton: GPU or CPU
 
-Same copy, plus vkd3d-proton, GRAPHICSCONFIG set to DirectX 12:
+The same copy. No `WINEDLLOVERRIDES` line here: `install_vkd3d` sets
+`d3d12` native in the registry. In AutoCAD switch `GRAPHICSCONFIG` to
+DirectX 12 and restart AutoCAD before the test. `+seh` writes many lines
+for AutoCAD: the log can reach hundreds of MB.
 
 ```bash
 export INV_PRODUCT=autocad
-export INV_PREFIX="$HOME/.wine-autocad2027-gfx-dxvk"
+export INV_PREFIX="$(dirname "$(realpath "$HOME/.wine-autocad2027")")/wine-autocad2027-gfx"
 export INV_LOGDIR="$HOME/acad-gfx/round2"
 mkdir -p "$INV_LOGDIR"
 cd "$HOME/inventor-on-linux"
-bash -c 'source scripts/lib/common.sh && install_vkd3d'
+bash -c 'source scripts/lib/common.sh && profile_load && install_vkd3d'
+unset WINEDLLOVERRIDES
 export VKD3D_DEBUG=warn
 export DXVK_LOG_LEVEL=info
 export WINEDEBUG='+loaddll,+seh,err+d3d12'
@@ -99,7 +134,7 @@ Then, after the crash:
 
 ```bash
 grep -h -i -E 'device_lost|is lost|0x887a0005|0x887a0006|err:vkd3d|err:d3d12' "$INV_LOGDIR"/*.log | sort | uniq -c | head
-grep -h -E 'Loaded L"[^"]*(d3d11on12|d3d11|d2d1|dcomp)[^"]*"' "$INV_LOGDIR"/*.log | sort -u
+grep -h -o -E 'Loaded L"[^"]*(d3d11on12|d3d11|d2d1|dcomp)[^"]*"' "$INV_LOGDIR"/*.log | sed -E 's/users\\\\[^\\\\]+/users\\\\USER/g' | sort -u
 grep -h -E 'seh:.*(80000100|code=)' "$INV_LOGDIR"/*.log | tail -5
 ```
 
@@ -118,11 +153,24 @@ Reading:
 
 ## Windows comparison (when needed)
 
-In the offline VM, AutoCAD with GRAPHICSCONFIG on DirectX 11 and on
-DirectX 12: whether orbit works there, and which of `d2d1.dll`,
-`dcomp.dll`, `d3d11on12.dll` the process loads (Process Monitor, filtered
-to image loads; only the list of names comes back).
+Not in the offline VM: it has no GPU (AutoCAD would run on WARP / the
+basic adapter), and AutoCAD needs a sign-in, which does not belong in an
+offline snapshot. Use the maintainer's dual-boot Windows 10 on the same
+machine (RX 9060 XT, AMD driver 32.0.32029.2010, RenderDoc 1.47):
+AutoCAD with `GRAPHICSCONFIG` on DirectX 11 and on DirectX 12, whether
+orbit works, and which of `d2d1.dll`, `dcomp.dll`, `d3d11on12.dll` the
+process loads - Process Monitor filtered to Load Image; only the list of
+DLL names comes back. Captures (`.PML`, `.rdc`) stay on Windows.
+
+If the adapter has to be compared, winum's Inventor #59 work already has
+a DXGI / D3D12 MEASURE program (`dxgi-d3d12-measure.c`, branch
+`test-run/vkd3d-proton-301-vs-signatures`) and Windows / Wine results for
+this card (`test-run/vkd3d-proton-301-d3d12-replies`).
 
 ## Results
+
+Each entry records: date, Wine build, DXVK 2.7.1 / vkd3d-proton
+3.0.1-winum-1, `GRAPHICSCONFIG` (DirectX 11 / 12), GPU and driver (RADV /
+Mesa version), what was seen, and the filtered output.
 
 (none yet)
