@@ -5,6 +5,17 @@ vkd3d-proton) until this is understood; see
 [autocad-2027-status.md](autocad-2027-status.md), 2026-11-25. This page
 holds the hypotheses, the runs and their results, one round at a time.
 
+> [!IMPORTANT]
+> **Found 2026-12-07 (rounds 1-2h below).** With DirectX 12 and
+> vkd3d-proton, AutoCAD's orbit, ViewCube, dynamic input and save work
+> once two Wine DLLs are not Wine's own: `concrt140` (Wine's builtin
+> has `Concurrency::details::_TaskCollection` only as a stub) and the
+> `D3DCOMPILER_47.dll` that `acad.exe` loads from `system32` (Wine's
+> `D3DGetBlobPart` does not return `D3D_BLOB_ROOT_SIGNATURE`). vkd3d-proton
+> 3.0.1-winum-1 itself needs no change. The DirectX 11 "missing overlays"
+> of 2026-11-25 were caused by disabling `d3d12`, not by DXVK. See
+> [Cause](#cause) and [What follows](#what-follows).
+
 ## The two symptoms (2026-11-25, AMD RX 9060 XT)
 
 | Setup | 3D orbit (Shift + middle button) | ViewCube, dynamic input dimensions |
@@ -43,20 +54,21 @@ graphics failure. Which of the two is cheap to tell apart (round 2).
 - AutoCAD is installed and started by the core in the Inventor
   repository (`~/inventor-on-linux`, v0.5.0):
   `scripts/launch.sh --product autocad`. Wine is winum-11.23-1
-  (`~/.local/share/inventor-on-linux/winum-11.23-1-x86_64`). The prefix
-  is `~/.wine-autocad2027`; its profile (`scripts/profiles/autocad.json`)
-  has `dxvk` and `vkd3d_proton` false and `d3dcompiler_47`
-  `native,builtin`.
+  (`~/.local/share/inventor-on-linux/winum-11.23-1-x86_64`). The
+  maintainer's AutoCAD prefix is `/mnt/nvme/acad-release-fresh` (a second
+  disk, Btrfs); the runs used one copy of it, `/mnt/nvme/acad-gfx`. Its
+  profile (`scripts/profiles/autocad.json`) has `dxvk` and `vkd3d_proton`
+  false and `d3dcompiler_47` `native,builtin`.
 - The launcher takes `INV_PREFIX` and `INV_LOGDIR` from the environment,
   keeps `WINEDLLOVERRIDES` from it (it only adds `msquic=`), and runs the
   migrations at start - in a copy they are already done, so they change
   no overrides.
-- **Where the copy goes:** check `realpath ~/.wine-autocad2027` and put the
-  copy on the same file system (the maintainer's `~/nvme` is Btrfs, where
-  `--reflink=auto` is instant); on another file system it is a full copy
-  of about 8 GB. Copy only the current `~/.wine-autocad2027`, not the
-  older AutoCAD prefixes on `~/nvme` (`acad2027`, `acad-release-fresh`,
-  `l4-1123-acad.*`).
+- **Where the copy goes:** on the same file system as the prefix it is
+  made from, so that `cp -a --reflink=always` is instant on Btrfs (a full
+  copy is about 8 GB). On 2026-12-07:
+  `cp -a --reflink=always /mnt/nvme/acad-release-fresh /mnt/nvme/acad-gfx`.
+  (The first version of this page named `~/.wine-autocad2027` and advised
+  against `acad-release-fresh`; both were wrong for this machine.)
 - **Sign-in:** Autodesk's sign-in renews its token while AutoCAD runs, so
   an older copy loses it (on 2026-12-06 a new copy of an older Inventor
   prefix ended with "Licensing Error"). Copy from the prefix that signed
@@ -68,16 +80,20 @@ graphics failure. Which of the two is cheap to tell apart (round 2).
 
 ## Round 1 - DirectX 11 with DXVK: which DLLs draw the overlays
 
+The commands in rounds 1 and 2 are the plan as written before the runs;
+the runs themselves used `INV_PREFIX=/mnt/nvme/acad-gfx` and one log
+folder per round (`~/acad-gfx/round1`, `round1b`, ...). What was run and
+seen is under [Results](#results).
+
 This reproduces 2026-11-25's "DXVK, `d3d12` disabled": without the
 `WINEDLLOVERRIDES` line Wine's own `d3d12` stays, and AutoCAD could choose
 DirectX 12 through it with DXVK's DXGI - a different combination.
 
 ```bash
 export INV_PRODUCT=autocad
-export ACAD_BASE="$(realpath "$HOME/.wine-autocad2027")"
-export INV_PREFIX="$(dirname "$ACAD_BASE")/wine-autocad2027-gfx"
+export INV_PREFIX=/mnt/nvme/acad-gfx
 export INV_LOGDIR="$HOME/acad-gfx/round1"
-test ! -e "$INV_PREFIX" && cp -a --reflink=auto -- "$ACAD_BASE" "$INV_PREFIX"
+test ! -e "$INV_PREFIX" && cp -a --reflink=always -- /mnt/nvme/acad-release-fresh "$INV_PREFIX"
 mkdir -p "$INV_LOGDIR"
 cd "$HOME/inventor-on-linux"
 bash -c 'source scripts/lib/common.sh && profile_load && install_dxvk'
@@ -111,7 +127,7 @@ for AutoCAD: the log can reach hundreds of MB.
 
 ```bash
 export INV_PRODUCT=autocad
-export INV_PREFIX="$(dirname "$(realpath "$HOME/.wine-autocad2027")")/wine-autocad2027-gfx"
+export INV_PREFIX=/mnt/nvme/acad-gfx
 export INV_LOGDIR="$HOME/acad-gfx/round2"
 mkdir -p "$INV_LOGDIR"
 cd "$HOME/inventor-on-linux"
@@ -173,4 +189,96 @@ Each entry records: date, Wine build, DXVK 2.7.1 / vkd3d-proton
 3.0.1-winum-1, `GRAPHICSCONFIG` (DirectX 11 / 12), GPU and driver (RADV /
 Mesa version), what was seen, and the filtered output.
 
-(none yet)
+All runs on 2026-12-07: winum-11.23-1, DXVK 2.7.1, vkd3d-proton
+3.0.1-winum-1 (pinned `d3d12.dll` `ca19255e...`, `d3d12core.dll`
+`abd0ab2a...`), AMD Radeon RX 9060 XT (GFX1200), RADV / Mesa 26.3.1, KDE
+Plasma. AutoCAD reports Driver Version 35.0.21025.1024 (DXVK's DXGI; on
+Windows the AMD driver is 32.0.32029.2010). Prefix: the copy
+`/mnt/nvme/acad-gfx`, signed in, no Licensing Error in any round.
+
+| Round | Setup | GRAPHICSCONFIG | Seen | Key output |
+|---|---|---|---|---|
+| 1 | DXVK, `WINEDLLOVERRIDES='d3d12,d3d12core='` | DirectX 11 | ViewCube not drawn (only with wined3d), orbit does not start | - |
+| 1b | as 1 | DirectX 11 | Shift + middle button shows an AutoCAD error: `acvmtools.crx` could not be loaded | - |
+| 1c | as 1, `+loaddll` | DirectX 11 | as 1b | `d3d12.dll` not found: `acvmtools.crx` (ViewCube, NavBar, orbit) imports `d3d12.dll` statically |
+| 2a | vkd3d-proton (`d3d12`, `d3d12core` native) | DirectX 12 | ViewCube shown; orbit freezes AutoCAD, then `FATAL ERROR: Unhandled 80000100h Exception` | - |
+| 2b | as 2a, `+seh`, `top` while frozen | DirectX 12 | as 2a; CPU idle, no device lost | `80000100` = `EXCEPTION_WINE_STUB`: `concrt140.dll.??0_TaskCollection@details@Concurrency@@QEAA@XZ` |
+| 2c | as 2a + `WINEDLLOVERRIDES='concrt140=native,builtin'` | DirectX 12 | orbit goes further, then `Assertion failed! ... vkd3d/command.c line 1006 "index < root_signature->parameter_count"` | `concrt140.dll: native` (system32 and the licensing agent's copy); no stub |
+| 2d | as 2c, vkd3d-proton 3.0.1 built locally `debugoptimized`, `enable_trace=true`, `VKD3D_DEBUG=trace` | DirectX 12 | as 2c | last call `SetGraphicsRootConstantBufferView(root_parameter_index 12)` on a root signature serialized with `D3D12SerializeRootSignature` version 1.0, 252 bytes (room for at most 9 parameters) |
+| 2e | as 2d, plus a local guard that skips out-of-range root parameters with a warning | DirectX 12 | viewport turns black, AutoCAD freezes, KDE: "Graphics card ... was reset" | guard: index 12 and 10 on 7-parameter root signatures, index 10 / 3 where the parameter is a descriptor table; then `GPUVM fault detected at address 0x00000000` (SQC data), `VK_ERROR_DEVICE_LOST`; 3474 x `fixme:d3dcompiler:check_blob_part Unhandled D3D_BLOB_PART D3D_BLOB_ROOT_SIGNATURE` |
+| 2f | as 2e + AutoCAD's own `d3dcompiler_v2\d3dcompiler_47.dll` copied into the copy's `system32`, `d3dcompiler_47=native` | DirectX 12 | **orbit works**, nothing crashes | 0 x `D3D_BLOB_ROOT_SIGNATURE`, guard never triggered |
+| 2g | pinned vkd3d-proton again, `concrt140=native,builtin;d3dcompiler_47=native` | DirectX 12 | **orbit, ViewCube, F12, LINE, save and reopen work** | `concrt140`, `D3DCOMPILER_47`, `d3d12core` all native; 0 x assert / device lost / stub |
+| 2h | as 2f (local build with the guard) | DirectX 12 | same as 2g, no smoother or slower | guard never triggered |
+
+Notes on the rounds:
+- `+loaddll` in 2c showed `C:\windows\system32\D3DCOMPILER_47.dll:
+  builtin` loaded **next to** AutoCAD's own
+  `AutoCAD 2027\d3dcompiler_v2\d3dcompiler_47.dll: native` (both in the
+  `acad.exe` process; the fixme lines come from its main thread). The
+  profile's note "AutoCAD brings no d3dcompiler_47.dll in a searched
+  folder" is therefore incomplete: AutoCAD loads its own copy by path,
+  and something in `acad.exe` also loads one by name.
+- The guard (2e, 2h) and the locally built vkd3d-proton were diagnostic
+  only and are not used anywhere; the copy has the pinned vkd3d-proton
+  back.
+- The official vkd3d-proton release builds keep `assert()` (their
+  `package-release.sh` runs `meson --buildtype release` without
+  `b_ndebug`), so the assert of 2c is the same with upstream's DLLs, and
+  `VKD3D_DEBUG=trace` prints nothing with them (`enable_trace` is on only
+  in debug builds).
+
+## Cause
+
+**DirectX 12 orbit crash: two missing pieces in Wine, one after the
+other.**
+
+1. `concrt140.dll`: Wine's builtin implements the Concurrency Runtime
+   only in part; `Concurrency::details::_TaskCollection`'s constructor is
+   a stub, and calling it raises `EXCEPTION_WINE_STUB` (`80000100`),
+   which AutoCAD reports as a fatal error. The real DLL from the VC++
+   redistributable is already in the prefix (system32 and the Autodesk
+   licensing agent's folder), but Wine prefers its builtin for DLLs it
+   knows.
+2. `D3DCOMPILER_47.dll` from `system32` (Wine's builtin): AutoCAD asks it
+   for the root signature embedded in its compiled shaders
+   (`D3DGetBlobPart(..., D3D_BLOB_ROOT_SIGNATURE, ...)`, the `RTS0`
+   part). Wine's `check_blob_part` does not handle that part and the call
+   fails; AutoCAD then builds smaller root signatures of its own, which
+   do not match its shaders. Binding the shaders' constant buffers to
+   parameters those root signatures lack trips vkd3d-proton's assert; when
+   the binding is skipped, the shader reads address 0 and the GPU resets.
+   With a Microsoft `d3dcompiler_47` the embedded root signatures are
+   used and everything matches.
+
+**DirectX 11 "missing overlays" (2026-11-25):** not DXVK. That test
+disabled `d3d12`, and `acvmtools.crx` (ViewCube, navigation bar, orbit)
+imports `d3d12.dll` statically, so it did not load. H1 (Direct2D /
+DirectComposition) was not needed to explain it. DirectX 11 with DXVK
+and `d3d12` present has not been tested yet.
+
+Side finding, not part of the crash: AutoCAD calls `CheckFeatureSupport`
+with `D3D12_FEATURE_FORMAT_SUPPORT` and a size of 8 (the structure is
+12 bytes); vkd3d-proton answers "Invalid size 8". What Windows answers is
+not measured.
+
+## What follows
+
+- **winum:** a candidate `d3dcompiler-blob-part-root-signature` - make
+  `D3DGetBlobPart` return `D3D_BLOB_ROOT_SIGNATURE`. Test first: a
+  MEASURE program and a Wine test for the maintainer's offline Windows 10
+  VM (what Windows returns: the bare `RTS0` data or a DXBC container,
+  a shader without a root signature, flags, `d3dcompiler_43` vs `_47`),
+  then the fix, cross review and L0-L2; L4 is this orbit test. No
+  workaround in the installer for this one: the copied DLL of round 2f
+  was a diagnosis only.
+- **Core (Inventor repository):** an AutoCAD migration that sets
+  `concrt140=native,builtin` (precedent: SOLIDWORKS uses the
+  redistributable's `concrt140` as a black box). Implementing the
+  Concurrency Runtime in Wine is far larger than the problem. Correct
+  the `graphics` note in `scripts/profiles/autocad.json`.
+- **Then** decide whether AutoCAD's profile switches to vkd3d-proton
+  (and DXVK) by default: after the winum release with the d3dcompiler
+  fix, a run like 2g without the copied DLL, and one with DirectX 11 and
+  `d3d12` present.
+- Optionally a WineHQ bug report in words for each of the two (what the
+  application calls, what Wine returns, a public synthetic test).

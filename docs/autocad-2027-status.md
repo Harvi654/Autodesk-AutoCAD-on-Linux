@@ -34,6 +34,10 @@ vkd3d-proton in its prefix); Inventor keeps both. The installer plan's
 Open: why AutoCAD's overlays are missing with DXVK and why orbit crashes
 with vkd3d-proton - compare with Windows on DirectX 11 and 12 first.
 Investigation: [graphics-dxvk-vkd3d.md](graphics-dxvk-vkd3d.md) (from 2026-12-07).
+2026-12-07: the DirectX 12 orbit crash is two Wine gaps (`concrt140`
+stub, `D3DGetBlobPart` without `D3D_BLOB_ROOT_SIGNATURE`); with both
+DLLs native, orbit works with vkd3d-proton. The DirectX 11 result above
+came from disabling `d3d12`. Details and next steps in that page.
 
 **2026-11-22 — The windowless-timer candidate passes the AutoCAD restart
 test.** The maintainer remained signed in after restarting AutoCAD and
