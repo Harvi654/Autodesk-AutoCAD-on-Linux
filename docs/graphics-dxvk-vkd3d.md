@@ -248,8 +248,28 @@ check the full build and both d3dcompiler DLL suites before the AutoCAD
 smoke test. The targeted x86-64 Wine smoke test already passed all 24
 checks with the candidate DLL loaded as builtin.
 
+The paired run finished green on 2026-12-07 (L0 and L2): the full
+winum series plus the candidate applied without fuzz and built for both
+architectures; of the 20 d3dcompiler_43 / d3dcompiler_47 test units on
+x86-64 and i386, only `d3dcompiler_47` `blob` changed, from 4 failures to
+0 on each architecture, with no new failure and no new skip.
+
+The maintainer reported on 2026-12-07 that the AutoCAD smoke test (L4)
+with the patched builtin `d3dcompiler_47` passed: the patched builtin
+DLL works correctly in AutoCAD. The run's setup line (Wine build,
+GRAPHICSCONFIG, vkd3d-proton, overrides, `+loaddll` result, what was
+exercised) is still to be added here.
+
+The candidate is still outside winum's `patches/series`. winum is using
+it as the pilot of a deeper conformance round (more Windows
+measurements of the edges: two RTS0 sections, DXIL containers, zero
+checksums, `D3DStripShader`), recorded in its
+[DBCT notes][winum-blob-dbct]. AutoCAD does not need a new smoke test
+for that round unless the implementation changes.
+
 [winum-blob-test]: https://github.com/Harvi654/winum/tree/topic/d3dcompiler-blob-part-root-signature/patches/candidates/d3dcompiler-blob-part-root-signature
 [winum-blob-pair]: https://github.com/Harvi654/winum/actions/runs/47739276007
+[winum-blob-dbct]: https://github.com/Harvi654/winum/blob/topic/d3dcompiler-blob-part-root-signature/docs/wine-repro/d3dcompiler-blob-part-root-signature/dbct.md
 
 ## Cause
 
@@ -288,7 +308,9 @@ not measured.
 ## What follows
 
 - **winum:** a candidate `d3dcompiler-blob-part-root-signature` - make
-  `D3DGetBlobPart` return `D3D_BLOB_ROOT_SIGNATURE`. Test first: a
+  `D3DGetBlobPart` return `D3D_BLOB_ROOT_SIGNATURE`. Status 2026-12-07:
+  L0, L1, L2 and L4 passed (see the measurement section above); not yet
+  in `patches/series`. Original plan - test first: a
   MEASURE program and a Wine test for the maintainer's offline Windows 10
   VM (what Windows returns: the bare `RTS0` data or a DXBC container,
   a shader without a root signature, flags, `d3dcompiler_43` vs `_47`),
