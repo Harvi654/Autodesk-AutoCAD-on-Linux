@@ -37,9 +37,9 @@ endorsed by Autodesk. No Autodesk files are part of this repository.
 
 <p align="center">
   <img src="docs/images/autocad-start.png" width="49%" alt="AutoCAD 2027 under Wine on KDE Plasma: the Start tab with three recent sample drawings">
-  <img src="docs/images/autocad-floor-plan.png" width="49%" alt="AutoCAD 2027 under Wine on KDE Plasma: the Floor Plan sample drawing open in 2D wireframe">
+  <img src="docs/images/autocad-assembly-sample.png" width="49%" alt="AutoCAD 2027 under Wine on KDE Plasma: Autodesk's Assembly Sample drawing open in 2D wireframe, with the ViewCube">
 </p>
-<p align="center"><sub>AutoCAD 2027.1.1 on Linux (KDE Plasma): the Start tab, and the Floor Plan sample drawing.</sub></p>
+<p align="center"><sub>AutoCAD 2027.1.1 on Linux (KDE Plasma): the Start tab, and the Assembly Sample drawing.</sub></p>
 
 ## How it works, in short
 
@@ -247,6 +247,71 @@ How it got here:
 
 Autodesk Access offers product updates and ODIS runs Autodesk's installer.
 See the [install planner candidate and comparison for older test prefixes](docs/autocad-experiment-2026-11.md#2026-11-21-access-and-odis-in-the-test-prefix).
+
+## Disclaimer
+
+Autodesk and AutoCAD are registered trademarks of Autodesk, Inc. This
+project is not affiliated with or endorsed by Autodesk. It contains no
+Autodesk software and does not change or bypass licensing: you install
+Autodesk's own download and sign in with your own Autodesk account and
+license. Running AutoCAD on Linux is not supported by Autodesk; use it at
+your own risk, keep backups of your drawings, and check that your license
+terms allow it.
+
+The scripts are provided as they are, without warranty of any kind.
+
+## About this project
+
+The goal is a dependable way to run Autodesk AutoCAD on a Linux
+workstation, installed from Autodesk's own download and licensed exactly
+as on Windows, without a virtual machine. The project is independent and
+community-maintained; it is not connected to Autodesk or to any other
+company.
+
+It is run as an engineering project, not as a collection of tweaks:
+- problems are fixed where they are caused - in Wine, through
+  [winum](https://github.com/Harvi654/winum) - rather than worked around
+  in the installer;
+- every Wine fix comes with a test whose expected values were measured on
+  real Windows 10 (where Windows has a counterpart), passes a cross review
+  by a second reviewer, and is checked against Wine's existing tests and
+  in the program that needed it before it goes into a release;
+- every finding is written down with the commands that reproduce it, so
+  that others - and Wine's developers - can follow and check it
+  ([docs/](docs/)).
+
+## Credits
+
+This project stands on the work of the people who build, in the open,
+what AutoCAD runs on here:
+
+- **[Wine](https://www.winehq.org/)** - the Wine project and its many
+  contributors since 1993, led by Alexandre Julliard. **CodeWeavers** is
+  Wine's principal corporate sponsor: it employs Wine's maintainer and
+  many of its developers, contributes about two thirds of Wine's commits
+  (by its own count), and hosts WineHQ.
+- **[DXVK](https://github.com/doitsujin/dxvk)** (Direct3D 8-11 on Vulkan)
+  - created by Philip Rebohle and developed with its contributors;
+  sponsored by **Valve** for Proton since 2018.
+- **[vkd3d](https://gitlab.winehq.org/wine/vkd3d)** (Direct3D 12 on
+  Vulkan, part of the Wine project) - started by the late Józef Kucia and
+  maintained by Henri Verbeet, both of CodeWeavers, with the Wine
+  community.
+- **[vkd3d-proton](https://github.com/HansKristian-Work/vkd3d-proton)** -
+  a fork of vkd3d by Hans-Kristian Arntzen, Philip Rebohle and its
+  contributors, developed as the Direct3D 12 implementation of **Valve**'s
+  Proton.
+- **[Mesa](https://mesa3d.org/)** and its Vulkan drivers, and the Linux
+  desktops it was tested on (KDE Plasma, Hyprland).
+
+The installer and launcher are those of
+[Autodesk Inventor on Linux](https://github.com/Harvi654/Autodesk-Inventor-for-Linux),
+which began as a fork of
+[cakelesscoder/inventor-on-linux](https://github.com/cakelesscoder/inventor-on-linux).
+
+Most of the code, the Wine patches and the documentation were written
+with the help of AI assistants (Claude by Anthropic, Codex by OpenAI) and
+tested by people on real machines.
 
 ## License
 
