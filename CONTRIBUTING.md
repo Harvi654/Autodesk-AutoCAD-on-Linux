@@ -126,7 +126,12 @@ returns, and a public test - so that Wine's developers can write their
 own fix.
 
 If you use AI for your contribution, that is welcome on the same terms:
-say so, test it yourself, and be ready to explain every line.
+say so, and show that it works. You do not have to be a programmer or be
+able to explain what every line does - the maintainer is a mechanical
+engineer, not a programmer. What matters is the evidence: what you
+tested, on what setup, what the tests and the program showed, and what
+you are not sure about. The tests, the review and the measurements on
+Windows are what make a change trustworthy here.
 
 ## Pull requests
 
