@@ -171,6 +171,11 @@ This is a beta and it is meant to get better with your reports. Please
 
 And if it simply works for you - say that too, it helps just as much.
 
+Want to do more - test on your hardware, compare with Windows, improve
+the documentation or work on fixes? See [CONTRIBUTING.md](CONTRIBUTING.md):
+help is very welcome, and it describes how the project works and how AI
+is used in it.
+
 ## Status (2026-12-06)
 
 | | |
