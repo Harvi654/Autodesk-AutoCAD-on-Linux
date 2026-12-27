@@ -23,7 +23,7 @@ repository's `AGENTS.md` (migrations, pinned downloads, ...).
   name. AI-assisted commits end with one line:
   `Co-Authored-By: <assistant> <address>` - no session links or other
   trailers.
-- Push only to `github.com/Harvi654/Autodesk-AutoCAD-for-Linux`, branch
+- Push only to `github.com/Harvi654/Autodesk-AutoCAD-on-Linux`, branch
   `main`. Tags and releases are made by the maintainer only.
 - **One Autodesk release per Wine prefix**; AutoCAD is never installed into
   an Inventor or SOLIDWORKS prefix. Experiments run on a copy of a prefix.
